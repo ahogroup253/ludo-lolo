@@ -263,6 +263,12 @@
         t.className = 'token pt' + pi;
         t.dataset.tok = ti;
         t.innerHTML = pawnSVG(pi);
+        // درع الحماية: دايرة حماية حوالين القطع اللي على الطريق
+        if (state.shield && state.shield[pi] && rel >= 0 && rel <= 50) {
+          const ring = document.createElement('span');
+          ring.className = 'shield-ring';
+          t.appendChild(ring);
+        }
         if (justMoved && justMoved.player === pi && justMoved.token === ti) t.classList.add('just-moved');
         if (pi === state.turn && movable.has(ti)) {
           t.classList.add('movable');
@@ -275,6 +281,11 @@
     // كروت اللاعبين + أسماء البيوت
     $('pcard0').classList.toggle('active', state.turn === 0 && state.winner == null);
     $('pcard1').classList.toggle('active', state.turn === 1 && state.winner == null);
+    // علامة "الدور ملغي" على اللي عليه هدية التعطيل
+    if (state.skip) {
+      $('pcard0').classList.toggle('skipped', !!state.skip[0]);
+      $('pcard1').classList.toggle('skipped', !!state.skip[1]);
+    }
     $('pcard0').querySelector('.pname').textContent = names[0];
     $('pcard1').querySelector('.pname').textContent = names[1];
     const q0 = $('qname0'), q1 = $('qname1');
@@ -300,6 +311,7 @@
     else if (animating) $('turn-msg').textContent = '';
     else if (canAct()) $('turn-msg').textContent = state.rolled ? 'اختار قطعة وحركها' : 'دورك يا ' + names[state.turn] + ' 🎲';
     else $('turn-msg').textContent = 'دور ' + names[state.turn] + '… استنى';
+    resetIdle();
   }
 
   function canAct() {
@@ -329,11 +341,17 @@
       b.title = G.GIFT_INFO[g].ar;
       const armed = (g === 'double' && state.doubleNext[pi]) || (g === 'control' && state.controlPending[pi]) ||
                     (g === 'shield' && state.shield[pi]) || (g === 'bonus' && state.extraRoll[pi]);
-      const usable = canAct() && !animating && state.turn === pi && state.winner == null && !armed && (g === 'bonus' || !state.rolled);
-      b.disabled = !usable;
+      const usable = canAct() && !animating && state.turn === pi && state.winner == null && !armed && (g === 'bonus' || g === 'coins' || !state.rolled);
       if (usable) b.addEventListener('click', () => doUseGift(g));
+      else { b.classList.add('off'); b.addEventListener('click', () => toast(giftBlockReason(), 2200)); }
       box.appendChild(b);
     });
+  }
+
+  function giftBlockReason() {
+    if (mode !== 'local' && state.turn !== myIdx) return 'استنى دور ' + names[state.turn] + ' 🙂';
+    if (state.rolled) return 'الهدية دي بتتستخدم قبل الرمية — استعملها في دورك الجاي';
+    return 'الهدية دي شغالة بالفعل ✅';
   }
 
   function doUseGift(g) {
@@ -349,7 +367,7 @@
   }
 
   /* ---------- هدايا الحب (إيموجي طاير) ---------- */
-  const EMOTES = ['❤️', '🌹', '😘', '😂', '🍫', '🍅'];
+  const EMOTES = ['❤️', '🌹', '😘', '😂', '🍫', '🍅', '🥰', '💖', '🎉', '🌟'];
   let emoteIdx = 0;
   function sendEmote(pi) {
     if (mode !== 'local' && pi !== myIdx) { toast('ده زرار التاني 🙂'); return; }
@@ -360,12 +378,22 @@
 
   /* ---------- هدايا بالكوينز على صورة التاني ---------- */
   const COIN_GIFTS = [
+    { e: '☕', ar: 'قهوة', c: 40 },
+    { e: '🍭', ar: 'مصاصة', c: 45 },
     { e: '🌹', ar: 'وردة', c: 50 },
+    { e: '🎈', ar: 'بالونة', c: 60 },
     { e: '🍫', ar: 'شوكولاتة', c: 75 },
+    { e: '🌷', ar: 'توليب', c: 90 },
     { e: '🧸', ar: 'دبدوب', c: 100 },
+    { e: '⭐', ar: 'نجمة', c: 120 },
+    { e: '🕯️', ar: 'شمعة', c: 130 },
     { e: '💐', ar: 'باقة ورد', c: 150 },
     { e: '🎂', ar: 'تورتة', c: 200 },
-    { e: '💍', ar: 'خاتم', c: 300 }
+    { e: '🎧', ar: 'سماعة', c: 250 },
+    { e: '💍', ar: 'خاتم', c: 300 },
+    { e: '🍽️', ar: 'عشاء', c: 350 },
+    { e: '👑', ar: 'تاج', c: 400 },
+    { e: '🌙', ar: 'ليلة رومانسية', c: 500 }
   ];
   let coinTarget = null;
 
@@ -549,8 +577,10 @@
       else if (e.type === 'gift') { showGiftReveal(e.player, e.gift); sndGift(); }
       else if (e.type === 'use-gift') toast(names[e.player] + ' استخدم ' + G.GIFT_INFO[e.gift].ar + ' ' + G.GIFT_INFO[e.gift].icon, 2200);
       else if (e.type === 'double') toast('⚡ مسافة مضاعفة: ' + e.value + '!', 2200);
+      else if (e.type === 'double-hold') toast('⚡ المسافة المضاعفة لسه معاك — الرمية دي اتحسبت عادية', 2600);
       else if (e.type === 'control') toast('🎯 ' + names[e.player] + ' اختار ' + e.value);
       else if (e.type === 'shield-block') { toast('🛡️ الدرع حماى القطعة!'); sndCapture(); }
+      else if (e.type === 'skip') toast('⏭️ ' + names[e.player] + ' خسر دوره!', 2400);
       else if (e.type === 'win') showWin(e.player);
     }
     setPips($('mdice0'), lastRolls[0]);
@@ -594,7 +624,11 @@
       showEvents(res.events.filter(e => e.type !== 'move'));
       render();
       const rollEv = res.events.find(e => e.type === 'roll');
-      if (rollEv) toast('🎲 ' + rollEv.value);
+      if (rollEv) {
+        const isDouble = res.events.some(e => e.type === 'double');
+        if (isDouble) setTimeout(() => toast('🎲 ' + rollEv.value + ' — مسافة مضاعفة ⚡', 2400), 1500);
+        else toast('🎲 ' + rollEv.value);
+      }
       broadcast(res.events);
     }, 450);
   }
@@ -745,6 +779,74 @@
     ta.remove();
   }
 
+  /* ---------- عداد 10 ثواني: الكمبيوتر يلعب لو اللاعب سايب الدور ---------- */
+  const IDLE_SECONDS = 10;
+  const IDLE_AFTER_AUTO_ROLL = 2;
+  let idleTimer = null, idleTick = null, idleLeft = 0, autoRolled = false;
+
+  function stopIdle() {
+    if (idleTimer) clearTimeout(idleTimer);
+    if (idleTick) clearInterval(idleTick);
+    idleTimer = null; idleTick = null;
+    const el = $('autoplay');
+    if (el) el.classList.add('hidden');
+  }
+
+  function resetIdle() {
+    stopIdle();
+    if (state.winner != null || animating || !canAct()) { autoRolled = false; return; }
+    const secs = autoRolled ? IDLE_AFTER_AUTO_ROLL : IDLE_SECONDS;
+    autoRolled = false;
+    idleLeft = secs;
+    const el = $('autoplay');
+    const paint = () => {
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.textContent = '⏳ الكمبيوتر هيلعب بعد ' + idleLeft + ' ثانية';
+    };
+    paint();
+    idleTick = setInterval(() => {
+      idleLeft--;
+      if (idleLeft <= 0) { if (idleTick) clearInterval(idleTick); idleTick = null; return; }
+      paint();
+    }, 1000);
+    idleTimer = setTimeout(() => { stopIdle(); autoPlay(); }, secs * 1000);
+  }
+
+  // اختيار حركة الكمبيوتر: دخول الوسط أولاً، وبعدين الأكل، وبعدين أبعد حركة
+  function pickAutoMove() {
+    const moves = G.legalMoves(state);
+    if (!moves.length) return null;
+    const p = state.turn, d = state.dice, opp = 1 - p;
+    const score = (i) => {
+      const from = state.players[p].tokens[i];
+      const to = from === -1 ? 0 : from + d;
+      let sc = to;
+      if (to === G.FINISH) sc += 1000;
+      else if (to <= 50) {
+        const abs = G.absPos(p, to);
+        if (G.SAFE.indexOf(abs) === -1 && !state.shield[opp]) {
+          const hit = state.players[opp].tokens.some(r => r >= 0 && r <= 50 && G.absPos(opp, r) === abs);
+          if (hit) sc += 500;
+        }
+      }
+      return sc;
+    };
+    return moves.reduce((best, i) => (score(i) > score(best) ? i : best), moves[0]);
+  }
+
+  function autoPlay() {
+    if (!canAct() || animating || state.winner != null) return;
+    if (!state.rolled) {
+      autoRolled = true;
+      if (state.controlPending && state.controlPending[state.turn]) rollNow(1 + Math.floor(Math.random() * 6));
+      else rollNow(null);
+      return;
+    }
+    const pick = pickAutoMove();
+    if (pick != null) doMove(pick);
+  }
+
   /* ---------- وضع تجريبي للاختبار ---------- */
   function demoMode() {
     mode = 'local';
@@ -752,7 +854,8 @@
     state.players[0].tokens = [12, 30, 51, -1];
     state.players[1].tokens = [5, 40, 0, -1];
     state.turn = 0;
-    state.gifts = [['double', 'shield'], ['control', 'bonus']];
+    state.gifts = [['double', 'coins', 'skip', 'shield', 'box'], ['control', 'bonus', 'coins']];
+    state.skip = [false, true];
     names = ['هادي', 'لولو'];
     lastRolls = [6, 3];
     startGameScreen();
@@ -800,7 +903,10 @@
     legalMoves: () => G.legalMoves(state),
     names: () => names,
     roll: doRoll,
+    rollNow: rollNow,
     move: doMove,
+    useGift: doUseGift,
+    autoPlay: autoPlay,
     mode: () => mode
   };
 })();

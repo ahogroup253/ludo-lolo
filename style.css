@@ -144,6 +144,7 @@ body {
 
 /* ===== كروت اللاعبين (زي المرجع) ===== */
 .pcard {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -162,6 +163,22 @@ body {
 .pcard-yellow { border-color: var(--yellow); }
 .pcard.active.pcard-red { box-shadow: 0 0 22px rgba(224, 49, 49, 0.75), 0 6px 18px rgba(0, 0, 0, 0.45); }
 .pcard.active.pcard-yellow { box-shadow: 0 0 22px rgba(245, 179, 1, 0.75), 0 6px 18px rgba(0, 0, 0, 0.45); }
+
+/* الخصم عليه هدية تعطيل: دوره الجاي ملغي */
+.pcard.skipped::after {
+  content: '⏭️ الدور ملغي';
+  position: absolute;
+  top: -11px;
+  inset-inline-start: 10px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
 
 .avatar {
   width: 46px; height: 46px;
@@ -195,6 +212,7 @@ body {
   line-height: 1.4;
 }
 .gchip:disabled { opacity: 0.45; cursor: default; border-color: rgba(255,255,255,0.2); background: transparent; }
+.gchip.off { opacity: 0.45; border-color: rgba(255, 255, 255, 0.2); background: transparent; }
 .gchip:not(:disabled):active { transform: scale(0.9); }
 
 .pgift {
@@ -349,6 +367,21 @@ body {
   cursor: pointer;
   animation: pulse 0.8s ease-in-out infinite;
 }
+
+/* درع الحماية: دايرة حماية حوالين القطع */
+.shield-ring {
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  border: 2px solid rgba(96, 205, 255, 0.95);
+  box-shadow: 0 0 10px rgba(96, 205, 255, 0.85), inset 0 0 8px rgba(96, 205, 255, 0.5);
+  pointer-events: none;
+  animation: shieldPulse 1.6s ease-in-out infinite;
+}
+@keyframes shieldPulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.12); opacity: 0.55; }
+}
 @keyframes pulse { 0%, 100% { scale: 1; } 50% { scale: 1.2; } }
 @keyframes pop { 0% { scale: 0.3; } 70% { scale: 1.25; } 100% { scale: 1; } }
 .token.just-moved { animation: pop 0.4s ease; }
@@ -420,6 +453,22 @@ body {
 .btn-roll { width: auto; padding: 14px 30px; font-size: 20px; }
 
 .turn-msg { font-size: 15px; color: #ffe9a8; min-height: 22px; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+
+/* عداد الـ 10 ثواني */
+.autoplay {
+  width: fit-content;
+  margin: 4px auto 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(245, 179, 1, 0.16);
+  border: 1px solid rgba(245, 179, 1, 0.6);
+  color: #ffd76e;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.autoplay.hidden { display: none; }
 
 .toast {
   position: fixed;
@@ -540,20 +589,20 @@ body {
 .cp-card {
   background: linear-gradient(160deg, #1d2452, #10142f);
   border: 2px solid #f5b301; border-radius: 20px;
-  padding: 18px 20px; width: min(340px, 88vw); text-align: center;
+  padding: 18px 20px; width: min(360px, 92vw); text-align: center;
 }
 .cp-title { color: #fff; font-size: 18px; font-weight: 800; margin: 0 0 4px; }
 .cp-balance { color: #ffd76e; font-size: 15px; margin: 0 0 12px; }
-.cp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.cp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; max-height: 52vh; overflow-y: auto; padding-inline-end: 2px; }
 .cp-item {
   background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18);
-  border-radius: 14px; padding: 10px 4px; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  border-radius: 12px; padding: 7px 2px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
 }
 .cp-item:active { background: rgba(245,179,1,0.25); }
-.cp-e { font-size: 30px; }
-.cp-ar { font-size: 12px; color: #fff; }
-.cp-c { font-size: 12px; color: #ffd76e; font-weight: 700; }
+.cp-e { font-size: 24px; line-height: 1.2; }
+.cp-ar { font-size: 11px; color: #fff; }
+.cp-c { font-size: 11px; color: #ffd76e; font-weight: 700; }
 
 /* الهدية الطايرة لصورة التاني */
 .coin-gift-fly {

@@ -42,14 +42,17 @@
   const SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
   const FINISH = 56; // rel 0-50 track, 51-55 home column (5 خانات), 56 done (الوسط)
 
-  // خانات الهدايا: اللي يقف عليها ياخد هدية
-  const GIFT_SQUARES = [5, 18, 31, 44];
-  const GIFT_TYPES = ['double', 'control', 'shield', 'bonus'];
+  // خانات الهدايا: اللي يقف عليها ياخد هدية (6 خانات بتتنقل بعد كل هدية)
+  const GIFT_SQUARES = [5, 12, 18, 31, 38, 44];
+  const GIFT_TYPES = ['double', 'control', 'shield', 'bonus', 'coins', 'skip', 'box'];
   const GIFT_INFO = {
     double: { icon: '⚡', ar: 'مسافة مضاعفة', desc: 'الرمية الجاية تمشي ضعف الرقم' },
     control: { icon: '🎯', ar: 'تحكم في النرد', desc: 'اختار رقم النرد اللي يعجبك' },
     shield: { icon: '🛡️', ar: 'درع الحماية', desc: 'ممنوع حد ياكلك لحد دورك الجاي' },
-    bonus: { icon: '🔁', ar: 'رمية زيادة', desc: 'ارمي النرد مرة كمان فوراً' }
+    bonus: { icon: '🔁', ar: 'رمية زيادة', desc: 'ارمي النرد مرة كمان فوراً' },
+    coins: { icon: '💰', ar: 'كنز كوينز', desc: 'زود 150 كوينز على طول' },
+    skip: { icon: '⏭️', ar: 'تعطيل الخصم', desc: 'الخصم يخسر دوره الجاي' },
+    box: { icon: '📦', ar: 'صندوق هدايا', desc: 'افتحه يطلعلك هدية عشوائية' }
   };
 
   function clone(s) { return JSON.parse(JSON.stringify(s)); }
@@ -75,11 +78,12 @@
       winner: null,
       gifts: [[], []],
       giftSquares: GIFT_SQUARES.slice(),
-      coins: [500, 500],
+      coins: [10000, 10000],
       shield: [false, false],
       doubleNext: [false, false],
       controlPending: [false, false],
       extraRoll: [false, false],
+      skip: [false, false],
       lastEvent: null
     };
   }
@@ -98,11 +102,26 @@
     return out;
   }
 
-  function endTurn(s) {
+  function endTurn(s, events) {
     s.turn = 1 - s.turn;
     s.rolled = false;
     s.dice = null;
+    // لو الخصم عليه هدية "تعطيل" يخسر دوره ويرجع الدور للي لعب
+    if (s.skip && s.skip[s.turn]) {
+      s.skip[s.turn] = false;
+      if (events) events.push({ type: 'skip', player: s.turn });
+      s.turn = 1 - s.turn;
+    }
+    if (events) events.push({ type: 'turn', player: s.turn });
     return s;
+  }
+
+  // قيمة النرد: الـ6 بتطلع أكتر شوية (حوالي 23%) للاعبين الاتنين بنفس الطريقة
+  function rollValue() {
+    const r = Math.random();
+    if (r < 0.23) return 6;
+    const i = Math.floor(((r - 0.23) / 0.77) * 5);
+    return 1 + Math.min(4, Math.max(0, i));
   }
 
   function rollDice(state, forced) {
@@ -119,17 +138,26 @@
       events.push({ type: 'control', player: p, value: d });
     } else {
       d = (forced != null && forced >= 1 && forced <= 6)
-        ? forced : 1 + Math.floor(Math.random() * 6);
+        ? forced : rollValue();
     }
-    if (s.doubleNext[p]) {
-      d = d * 2;
+    // ⚡ المسافة المضاعفة: بتتحسب بس لو المضاعفة هتفرق فعلاً في الرمية دي
+    const raw = d;
+    const doubled = !!s.doubleNext[p];
+    if (doubled) d = raw * 2;
+    s.dice = d;
+    s.rolled = true;
+    let moves = legalMoves(s);
+    if (doubled && moves.length === 0) {
+      // المضاعفة مش هتسمح بأي حركة (خروج من البيت أو أوفرشوت): الرمية تتحسب عادية والهدية تفضل معاك
+      s.dice = raw;
+      moves = legalMoves(s);
+      events.push({ type: 'double-hold', player: p, value: raw });
+    } else if (doubled) {
       s.doubleNext[p] = false;
       events.push({ type: 'double', player: p, value: d });
     }
-    s.dice = d;
-    s.rolled = true;
-    events.unshift({ type: 'roll', player: p, value: d });
-    if (legalMoves(s).length === 0) {
+    events.unshift({ type: 'roll', player: p, value: s.dice });
+    if (moves.length === 0) {
       events.push({ type: 'no-move', player: s.turn });
       if (s.extraRoll[s.turn]) {
         s.extraRoll[s.turn] = false;
@@ -137,8 +165,7 @@
         s.dice = null;
         events.push({ type: 'extra', player: s.turn });
       } else {
-        s = endTurn(s);
-        events.push({ type: 'turn', player: s.turn });
+        s = endTurn(s, events);
       }
     }
     s.lastEvent = events[events.length - 1];
@@ -151,15 +178,23 @@
     const p = state.turn;
     const idx = state.gifts[p].indexOf(gift);
     if (idx === -1) return { state, events: [{ type: 'invalid' }] };
-    if (gift !== 'bonus' && state.rolled) return { state, events: [{ type: 'invalid' }] };
+    if (gift !== 'bonus' && gift !== 'coins' && state.rolled) return { state, events: [{ type: 'invalid' }] };
     let s = clone(state);
     s.gifts[p].splice(idx, 1);
+    const events = [{ type: 'use-gift', player: p, gift }];
     if (gift === 'double') s.doubleNext[p] = true;
     else if (gift === 'control') s.controlPending[p] = true;
     else if (gift === 'shield') s.shield[p] = true;
     else if (gift === 'bonus') s.extraRoll[p] = true;
-    const events = [{ type: 'use-gift', player: p, gift }];
-    s.lastEvent = events[0];
+    else if (gift === 'coins') s.coins[p] += 1000;
+    else if (gift === 'skip') s.skip[1 - p] = true;
+    else if (gift === 'box') {
+      const pool = GIFT_TYPES.filter(t => t !== 'box');
+      const got = pool[Math.floor(Math.random() * pool.length)];
+      s.gifts[p].push(got);
+      events.push({ type: 'gift', player: p, gift: got });
+    }
+    s.lastEvent = events[events.length - 1];
     return { state: s, events };
   }
 
@@ -183,7 +218,7 @@
           if (r >= 0 && r <= 50 && absPos(opp, r) === abs) {
             s.players[opp].tokens[i] = -1;
             extra = true;
-            s.coins[p] += 25; // كوينز على الأكل
+            s.coins[p] += 100; // كوينز على الأكل
             events.push({ type: 'capture', player: opp, token: i, by: p });
           }
         }
@@ -205,7 +240,7 @@
       }
     }
     if (to === FINISH) {
-      s.coins[p] += 50; // كوينز على دخول الوسط
+      s.coins[p] += 250; // كوينز على دخول الوسط
       events.push({ type: 'finish', player: p, token: tokenIdx });
       extra = true;
     }
@@ -220,8 +255,7 @@
         s.dice = null;
         events.push({ type: 'extra', player: p });
       } else {
-        s = endTurn(s);
-        events.push({ type: 'turn', player: s.turn });
+        s = endTurn(s, events);
       }
     }
     s.lastEvent = events[events.length - 1];
@@ -260,5 +294,5 @@
     return { state: s, events };
   }
 
-  return { TRACK, PLAYERS, SAFE, FINISH, GIFT_SQUARES, GIFT_TYPES, GIFT_INFO, createGame, rollDice, applyMove, useGift, sendCoinGift, legalMoves, absPos, tokenCell, boardInfo };
+  return { TRACK, PLAYERS, SAFE, FINISH, GIFT_SQUARES, GIFT_TYPES, GIFT_INFO, createGame, rollDice, rollValue, applyMove, useGift, sendCoinGift, legalMoves, absPos, tokenCell, boardInfo };
 });

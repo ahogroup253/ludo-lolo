@@ -95,7 +95,7 @@ r = G.rollDice(s, 3); s = r.state;
 m = G.applyMove(s, 0); s = m.state;
 ok(s.gifts[0].length === 1 && G.GIFT_TYPES.includes(s.gifts[0][0]), 'gift granted on gift square: ' + s.gifts[0][0]);
 ok(m.events.some(e => e.type === 'gift'), 'gift event emitted');
-ok(s.giftSquares.indexOf(5) === -1 && s.giftSquares.length === 4, 'gift square relocates after being taken');
+ok(s.giftSquares.indexOf(5) === -1 && s.giftSquares.length === G.GIFT_SQUARES.length, 'gift square relocates after being taken');
 
 // 12. shield blocks capture for one opponent turn
 s = G.createGame();
@@ -164,23 +164,134 @@ ok(s.winner != null, 'random game with gifts terminates (steps=' + steps + ')');
 
 // 18. coin economy: capture +25, finish +50, coin gifts deduct and validate
 s = G.createGame();
-ok(s.coins[0] === 500 && s.coins[1] === 500, 'coins start at 500');
+ok(s.coins[0] === 10000 && s.coins[1] === 10000, 'coins start at 10000');
 s = G.createGame();
 s.players[0].tokens = [10, -1, -1, -1]; // red abs 10, rolls 5 -> abs 15 (not safe)
 s.players[1].tokens = [41, -1, -1, -1]; // yellow rel 41 -> abs (26+41)%52 = 15
 r = G.rollDice(s, 5); s = r.state;
 m = G.applyMove(s, 0); s = m.state;
 ok(m.events.some(e => e.type === 'capture'), 'capture happened');
-ok(s.coins[0] === 525, 'capture earns 25 coins: ' + s.coins[0]);
+ok(s.coins[0] === 10100, 'capture earns 100 coins: ' + s.coins[0]);
 s = G.createGame();
 s.players[0].tokens = [54, 56, 56, 56];
 r = G.rollDice(s, 2); s = r.state;
 m = G.applyMove(s, 0); s = m.state;
-ok(s.coins[0] === 550, 'finish earns 50 coins: ' + s.coins[0]);
+ok(s.coins[0] === 10250, 'finish earns 250 coins: ' + s.coins[0]);
 let cg = G.sendCoinGift(s, 0, 300);
-ok(cg.state.coins[0] === 250, 'coin gift deducts cost');
-cg = G.sendCoinGift(cg.state, 0, 300);
-ok(cg.events[0].type === 'invalid' && cg.state.coins[0] === 250, 'coin gift rejected when balance too low');
+ok(cg.state.coins[0] === 9950, 'coin gift deducts cost');
+cg = G.sendCoinGift(cg.state, 0, 20000);
+ok(cg.events[0].type === 'invalid' && cg.state.coins[0] === 9950, 'coin gift rejected when balance too low');
+
+// 19. new gifts: coins treasure, skip opponent, gift box
+ok(G.GIFT_SQUARES.length === 6, 'six gift squares on the board');
+ok(G.GIFT_TYPES.length === 7, 'seven gift types in the pool');
+s = G.createGame();
+s.gifts[0].push('coins');
+let ng = G.useGift(s, 'coins');
+ok(ng.state.coins[0] === 11000, 'coins gift adds 1000: ' + ng.state.coins[0]);
+ok(ng.state.gifts[0].length === 0, 'coins gift consumed');
+ng = G.useGift(ng.state, 'coins');
+ok(ng.events[0].type === 'invalid', 'cannot use a gift you do not have');
+
+// coins gift is usable even after rolling (like bonus)
+s = G.createGame();
+s.gifts[0].push('coins');
+s.rolled = true; s.dice = 3;
+ng = G.useGift(s, 'coins');
+ok(ng.events[0].type === 'use-gift' && ng.state.coins[0] === 11000, 'coins gift usable after rolling');
+
+// skip: opponent loses their next turn, turn comes back to me
+s = G.createGame();
+s.gifts[0].push('skip');
+ng = G.useGift(s, 'skip');
+ok(ng.state.skip[1] === true, 'skip armed on opponent');
+s = ng.state;
+s.players[0].tokens = [10, 56, 56, 56];   // red rolls 3 -> rel 13 (abs 13 safe), no extra
+r = G.rollDice(s, 3); s = r.state;
+m = G.applyMove(s, 0); s = m.state;
+ok(m.events.some(e => e.type === 'skip'), 'skip event emitted');
+ok(s.turn === 0, 'turn returned to me after opponent skipped: turn=' + s.turn);
+ok(s.skip[1] === false, 'skip consumed once');
+ok(!s.rolled, 'I still get to roll again');
+
+// skip also applies when the skipped player has no legal move
+s = G.createGame();
+s.skip[1] = true;
+r = G.rollDice(s, 3); s = r.state;      // red has all tokens in base, 3 -> no move -> endTurn
+ok(r.events.some(e => e.type === 'skip') && s.turn === 0, 'skip applies on a no-move pass');
+
+// box: opens into another gift, never into another box
+s = G.createGame();
+s.gifts[0].push('box');
+ng = G.useGift(s, 'box');
+ok(ng.state.gifts[0].length === 1 && ng.state.gifts[0][0] !== 'box', 'box opens into a real gift: ' + ng.state.gifts[0][0]);
+ok(ng.events.some(e => e.type === 'gift'), 'box emits a gift event for the reveal card');
+
+// shield is still cleared at the start of your own turn, skip does not break it
+s = G.createGame();
+s.shield[0] = true;
+r = G.rollDice(s, 6); s = r.state;
+ok(s.shield[0] === false, 'shield clears when my turn starts again');
+
+
+// 20. المسافة المضاعفة: تشتغل صح ومتضيعش الدور
+s = G.createGame();
+s.players[0].tokens = [10, -1, -1, -1];
+s.gifts[0].push('double');
+let dg = G.useGift(s, 'double');
+ok(dg.state.doubleNext[0] === true, 'double armed');
+let dr = G.rollDice(dg.state, 3);
+s = dr.state;
+ok(s.dice === 6, 'doubled roll value is 6: ' + s.dice);
+ok(dr.events.some(e => e.type === 'double'), 'double event emitted');
+ok(s.doubleNext[0] === false, 'double consumed when it works');
+m = G.applyMove(s, 0); s = m.state;
+ok(s.players[0].tokens[0] === 16, 'token moved 6 (doubled): ' + s.players[0].tokens[0]);
+
+// 20b. doubled 6 (=12) with everything in base: falls back to the plain 6, gift stays
+s = G.createGame();
+s.gifts[0].push('double');
+dg = G.useGift(s, 'double');
+dr = G.rollDice(dg.state, 6);
+s = dr.state;
+ok(s.dice === 6, 'dead double falls back to the plain roll: ' + s.dice);
+ok(dr.events.some(e => e.type === 'double-hold'), 'double-hold event emitted');
+ok(s.doubleNext[0] === true, 'double stays armed after a dead roll');
+ok(s.turn === 0 && s.rolled, 'player keeps the turn with the plain roll');
+ok(G.legalMoves(s).length === 4, 'can still leave base with the plain 6');
+
+// 20c. doubled roll that would overshoot the finish falls back too
+s = G.createGame();
+s.players[0].tokens = [50, 56, 56, 56];
+s.gifts[0].push('double');
+dg = G.useGift(s, 'double');
+dr = G.rollDice(dg.state, 4);
+s = dr.state;
+ok(s.dice === 4, 'overshoot double falls back to 4: ' + s.dice);
+ok(G.legalMoves(s).length === 1, 'plain 4 can still move to 54');
+ok(s.doubleNext[0] === true, 'gift kept for the next roll');
+
+// 20d. no move at all even plain: turn passes, gift still armed
+s = G.createGame();
+s.gifts[0].push('double');
+dg = G.useGift(s, 'double');
+dr = G.rollDice(dg.state, 2);
+s = dr.state;
+ok(s.turn === 1, 'no move even doubled: turn passes');
+ok(s.doubleNext[0] === true, 'gift still armed after a wasted turn');
+
+// 21. النرد: ال6 بتطلع حوالي 23% وباقي الوشوش موجودة
+const cnt = {1:0,2:0,3:0,4:0,5:0,6:0};
+const N = 60000;
+for (let i = 0; i < N; i++) cnt[G.rollValue()]++;
+const p6 = cnt[6] / N;
+ok(p6 > 0.21 && p6 < 0.25, '6 comes up ~23%: ' + (p6 * 100).toFixed(1) + '%');
+ok([1,2,3,4,5].every(v => cnt[v] > 0), 'all other faces still appear');
+const spread = [1,2,3,4,5].map(v => cnt[v] / N);
+ok(Math.max(...spread) - Math.min(...spread) < 0.01, 'other faces stay even');
+
+// 22. starting coins
+ok(G.createGame().coins[0] === 10000 && G.createGame().coins[1] === 10000, 'both players start with 10000');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
