@@ -653,11 +653,17 @@
     names[1] = name;
     mode = 'guest'; myIdx = 1;
     $('start-msg').textContent = 'بدخل الغرفة…';
+    // لو الاتصال وقف أكتر من 15 ثانية (شبكة بتبوظ WebRTC)، وضحلها وجرب تاني
+    const joinTimeout = setTimeout(() => {
+      if (!$('screen-game').classList.contains('hidden')) return;
+      Net.destroy();
+      $('start-msg').textContent = 'الاتصال واقف — اتأكد إن صاحب الغرفة لسه فاتحها وجرب تاني 🔄';
+    }, 15000);
     Net.join(c, {
-      onOpen: () => { Net.send({ type: 'hello', name }); $('start-msg').textContent = 'اتصلنا! بنجهز اللعبة…'; },
+      onOpen: () => { clearTimeout(joinTimeout); Net.send({ type: 'hello', name }); $('start-msg').textContent = 'اتصلنا! بنجهز اللعبة…'; },
       onData: onNetData,
       onClose: netClosed,
-      onError: netError
+      onError: e => { clearTimeout(joinTimeout); netError(e); }
     });
   }
 
