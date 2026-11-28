@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>لودو لولو 🎲</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- شاشة البداية -->
+<div id="screen-start" class="screen">
+  <div class="card">
+    <div class="logo">🎲</div>
+    <h1 class="title">لودو لولو</h1>
+    <p class="subtitle">تحدي هادي و لولو ❤️</p>
+
+    <label class="lbl">اسمك</label>
+    <input id="inp-name" class="inp" type="text" maxlength="12" placeholder="اكتب اسمك">
+
+    <button id="btn-create" class="btn btn-gold">إنشاء لعبة أونلاين 🌐</button>
+
+    <div class="join-row">
+      <input id="inp-code" class="inp inp-code" type="tel" inputmode="numeric" maxlength="4" placeholder="الرقم">
+      <button id="btn-join" class="btn">دخول برقم 🔑</button>
+    </div>
+
+    <button id="btn-local" class="btn btn-ghost">على نفس الموبايل 📱</button>
+
+    <p id="start-msg" class="msg"></p>
+  </div>
+</div>
+
+<!-- شاشة الانتظار -->
+<div id="screen-wait" class="screen hidden">
+  <div class="card">
+    <h2 class="title-sm">اللعبة جاهزة 🎲</h2>
+    <p class="lbl">رقم الغرفة — ابعته للتانية/للتاني</p>
+    <div id="room-code" class="room-code">----</div>
+    <button id="btn-copy" class="btn btn-gold">انسخ رسالة الدعوة 📋</button>
+    <p id="copy-note" class="msg"></p>
+    <div class="spinner"></div>
+    <p class="msg">مستني اللاعب التاني يدخل…</p>
+    <button id="btn-cancel-wait" class="btn btn-ghost">رجوع</button>
+  </div>
+</div>
+
+<!-- شاشة اللعب -->
+<div id="screen-game" class="screen hidden">
+  <div class="pcard pcard-red" id="pcard0">
+    <div class="avatar">👦🏻</div>
+    <div class="pinfo">
+      <div class="pname">هادي</div>
+      <div class="pgifts" id="pgifts0"></div>
+    </div>
+    <div class="pgift" id="gift0" title="ابعت هدية">🎁</div>
+    <div class="mini-dice" id="mdice0"></div>
+  </div>
+
+  <div id="board" class="board"></div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="pcard pcard-yellow" id="pcard1">
+    <div class="avatar">👧🏻</div>
+    <div class="pinfo">
+      <div class="pname">لولو</div>
+      <div class="pgifts" id="pgifts1"></div>
+    </div>
+    <div class="pgift" id="gift1" title="ابعت هدية">🎁</div>
+    <div class="mini-dice" id="mdice1"></div>
+  </div>
+
+  <div class="controls">
+    <div id="dice" class="dice"><div id="dice-pips"></div></div>
+    <button id="btn-roll" class="btn btn-gold btn-roll">ارمي النرد 🎲</button>
+  </div>
+  <p id="turn-msg" class="turn-msg"></p>
+
+  <!-- اختيار رقم النرد (هدية التحكم) -->
+  <div id="picker" class="picker hidden">
+    <p class="picker-title">🎯 اختار الرقم اللي عايزه:</p>
+    <div class="picker-row">
+      <button class="pick" data-v="1">1</button>
+      <button class="pick" data-v="2">2</button>
+      <button class="pick" data-v="3">3</button>
+      <button class="pick" data-v="4">4</button>
+      <button class="pick" data-v="5">5</button>
+      <button class="pick" data-v="6">6</button>
+    </div>
+  </div>
+
+  <div id="emote-fly" class="emote-fly hidden"></div>
+</div>
+
+<!-- شاشة الفوز -->
+<div id="overlay-win" class="overlay hidden">
+  <div class="card">
+    <div class="logo">🏆</div>
+    <h2 id="win-title" class="title-sm">مبروووك!</h2>
+    <p id="win-sub" class="subtitle"></p>
+    <button id="btn-again" class="btn btn-gold">العبوا تاني 🔁</button>
+    <button id="btn-exit" class="btn btn-ghost">خروج</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="game.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
