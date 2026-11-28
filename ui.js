@@ -107,6 +107,63 @@
     Array.prototype.forEach.call(box.children, (p, i) => {
       p.classList.toggle('on', on.indexOf(i) !== -1);
     });
+    if (container.id === 'dice-pips') syncDiceCube(v);
+  }
+
+  /* ---------- نرد 3D (مكعب) ---------- */
+  const CUBE_ROT = {
+    1: 'rotateX(-16deg) rotateY(20deg)',
+    2: 'rotateX(-16deg) rotateY(-70deg)',
+    3: 'rotateX(-106deg) rotateY(20deg)',
+    4: 'rotateX(74deg) rotateY(20deg)',
+    5: 'rotateX(-16deg) rotateY(110deg)',
+    6: 'rotateX(-16deg) rotateY(200deg)'
+  };
+  function syncDiceCube(v) {
+    const dice = $('dice');
+    if (!dice) return;
+    const cube = dice.querySelector('.cube');
+    if (!cube) return;
+    const num = dice.querySelector('.cube-num');
+    if (v && v > 6) {
+      cube.style.transform = CUBE_ROT[6];
+      if (num) { num.textContent = v; num.classList.remove('hidden'); }
+      return;
+    }
+    if (num) num.classList.add('hidden');
+    cube.style.transform = v ? CUBE_ROT[v] : CUBE_ROT[1];
+  }
+  function buildCube() {
+    const dice = $('dice');
+    if (!dice || dice.querySelector('.cube')) return;
+    const cube = document.createElement('div');
+    cube.className = 'cube';
+    for (let v = 1; v <= 6; v++) {
+      const f = document.createElement('div');
+      f.className = 'face f' + v;
+      const box = document.createElement('div');
+      box.className = 'pips';
+      for (let i = 0; i < 9; i++) {
+        const p = document.createElement('div');
+        p.className = 'pip' + (PIPS[v].indexOf(i) !== -1 ? ' on' : '');
+        box.appendChild(p);
+      }
+      f.appendChild(box);
+      cube.appendChild(f);
+    }
+    const num = document.createElement('div');
+    num.className = 'cube-num hidden';
+    dice.appendChild(cube);
+    dice.appendChild(num);
+    syncDiceCube(null);
+  }
+
+  /* ---------- وضع 3D ---------- */
+  function apply3dMode(on) {
+    document.body.classList.toggle('mode-3d', on);
+    const b = $('btn-3d');
+    if (b) b.textContent = on ? '🧊 3D' : '▦ مسطّح';
+    try { localStorage.setItem('ludo-3d', on ? '1' : '0'); } catch (e) {}
   }
 
   /* ---------- بناء الرقعة ---------- */
@@ -523,11 +580,14 @@
     diceEl.classList.remove('rolling');
     void diceEl.offsetWidth;
     diceEl.classList.add('rolling');
+    const cubeEl = diceEl.querySelector('.cube');
+    if (cubeEl) { cubeEl.classList.remove('tumbling'); void cubeEl.offsetWidth; cubeEl.classList.add('tumbling'); }
     sndDice();
     // تقليب وشوش النرد أثناء الرمية
     const tumble = setInterval(() => setPips($('dice-pips'), 1 + Math.floor(Math.random() * 6)), 75);
     setTimeout(() => {
       clearInterval(tumble);
+      if (cubeEl) cubeEl.classList.remove('tumbling');
       const res = G.rollDice(state, forced == null ? undefined : forced);
       if (res.events.length && res.events[0].type === 'need-value') { render(); return; }
       state = res.state;
@@ -702,7 +762,12 @@
   /* ---------- ربط الأزرار ---------- */
   window.addEventListener('DOMContentLoaded', () => {
     buildBoard();
+    buildCube();
     setPips($('dice-pips'), null);
+    let on3d = true;
+    try { on3d = localStorage.getItem('ludo-3d') !== '0'; } catch (e) {}
+    apply3dMode(on3d);
+    $('btn-3d').addEventListener('click', () => apply3dMode(!document.body.classList.contains('mode-3d')));
     $('btn-create').addEventListener('click', doHost);
     $('btn-join').addEventListener('click', doJoin);
     $('btn-local').addEventListener('click', () => {
