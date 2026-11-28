@@ -53,6 +53,7 @@
     <div class="avatar">👦🏻</div>
     <div class="pinfo">
       <div class="pname">هادي</div>
+      <div class="pcoins" id="pcoins0">🪙 500</div>
       <div class="pgifts" id="pgifts0"></div>
     </div>
     <div class="pgift" id="gift0" title="ابعت هدية">🎁</div>
@@ -67,6 +68,7 @@
     <div class="avatar">👧🏻</div>
     <div class="pinfo">
       <div class="pname">لولو</div>
+      <div class="pcoins" id="pcoins1">🪙 500</div>
       <div class="pgifts" id="pgifts1"></div>
     </div>
     <div class="pgift" id="gift1" title="ابعت هدية">🎁</div>
@@ -96,6 +98,16 @@
 </div>
 
 <!-- شاشة الفوز -->
+<!-- منقّي هدايا الكوينز -->
+<div id="coin-picker" class="overlay hidden">
+  <div class="cp-card">
+    <p id="cp-title" class="cp-title"></p>
+    <p id="cp-coins" class="cp-balance"></p>
+    <div id="cp-grid" class="cp-grid"></div>
+    <button id="cp-close" class="btn btn-ghost">إلغاء</button>
+  </div>
+</div>
+
 <div id="overlay-win" class="overlay hidden">
   <div class="card">
     <div class="logo">🏆</div>

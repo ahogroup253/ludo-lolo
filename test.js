@@ -52,12 +52,12 @@ ok(s.players[1].tokens[0] === 0, 'safe square: no capture');
 
 // 7. overshoot home rejected, exact finish allowed
 s = G.createGame();
-s.players[0].tokens = [55, 57, 57, 57]; // one token 2 away from finish
+s.players[0].tokens = [54, 56, 56, 56]; // one token 2 away from finish
 r = G.rollDice(s, 3); s = r.state;
-ok(G.legalMoves(s).length === 0, 'overshoot (55+3>57) not allowed');
+ok(G.legalMoves(s).length === 0, 'overshoot (54+3>56) not allowed');
 ok(s.turn === 1, 'no-move turn passes');
 s = G.createGame();
-s.players[0].tokens = [55, 57, 57, 57];
+s.players[0].tokens = [54, 56, 56, 56];
 r = G.rollDice(s, 2); s = r.state;
 ok(G.legalMoves(s).length === 1, 'exact 2 allowed');
 m = G.applyMove(s, 0); s = m.state;
@@ -70,7 +70,7 @@ const c1 = G.tokenCell(0, 0, -1), c2 = G.tokenCell(0, 0, 0), c3 = G.tokenCell(0,
 ok(c1[0] === 1 && c1[1] === 1, 'base cell');
 ok(c2[0] === 6 && c2[1] === 1, 'start cell');
 ok(c3[0] === 7 && c3[1] === 1, 'home column cell');
-ok(G.tokenCell(1, 2, 57)[0] === 7 && G.tokenCell(1, 2, 57)[1] === 7, 'finished -> center');
+ok(G.tokenCell(1, 2, 56)[0] === 7 && G.tokenCell(1, 2, 56)[1] === 7, 'finished -> center');
 
 // 9. full random game terminates
 s = G.createGame();
@@ -95,6 +95,7 @@ r = G.rollDice(s, 3); s = r.state;
 m = G.applyMove(s, 0); s = m.state;
 ok(s.gifts[0].length === 1 && G.GIFT_TYPES.includes(s.gifts[0][0]), 'gift granted on gift square: ' + s.gifts[0][0]);
 ok(m.events.some(e => e.type === 'gift'), 'gift event emitted');
+ok(s.giftSquares.indexOf(5) === -1 && s.giftSquares.length === 4, 'gift square relocates after being taken');
 
 // 12. shield blocks capture for one opponent turn
 s = G.createGame();
@@ -160,6 +161,26 @@ while (s.winner == null && steps < 20000) {
   steps++;
 }
 ok(s.winner != null, 'random game with gifts terminates (steps=' + steps + ')');
+
+// 18. coin economy: capture +25, finish +50, coin gifts deduct and validate
+s = G.createGame();
+ok(s.coins[0] === 500 && s.coins[1] === 500, 'coins start at 500');
+s = G.createGame();
+s.players[0].tokens = [10, -1, -1, -1]; // red abs 10, rolls 5 -> abs 15 (not safe)
+s.players[1].tokens = [41, -1, -1, -1]; // yellow rel 41 -> abs (26+41)%52 = 15
+r = G.rollDice(s, 5); s = r.state;
+m = G.applyMove(s, 0); s = m.state;
+ok(m.events.some(e => e.type === 'capture'), 'capture happened');
+ok(s.coins[0] === 525, 'capture earns 25 coins: ' + s.coins[0]);
+s = G.createGame();
+s.players[0].tokens = [54, 56, 56, 56];
+r = G.rollDice(s, 2); s = r.state;
+m = G.applyMove(s, 0); s = m.state;
+ok(s.coins[0] === 550, 'finish earns 50 coins: ' + s.coins[0]);
+let cg = G.sendCoinGift(s, 0, 300);
+ok(cg.state.coins[0] === 250, 'coin gift deducts cost');
+cg = G.sendCoinGift(cg.state, 0, 300);
+ok(cg.events[0].type === 'invalid' && cg.state.coins[0] === 250, 'coin gift rejected when balance too low');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

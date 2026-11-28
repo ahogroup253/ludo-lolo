@@ -12,6 +12,7 @@
   let state = G.createGame();
   let code = null;
   let cellEls = {};         // "r,c" -> div
+  let trackCells = {};      // abs track idx -> div (لخانات الهدايا المتحركة)
   let lastRolls = [null, null];
   let animating = false;
 
@@ -31,10 +32,26 @@
       o.start(t); o.stop(t + dur);
     } catch (e) {}
   }
-  const sndDice = () => { beep(500, 0.07, 'square'); beep(700, 0.07, 'square', 0.09); };
-  const sndStep = () => beep(520, 0.05, 'sine');
-  const sndLand = () => beep(340, 0.12, 'sine');
-  const sndMove = () => beep(440, 0.09, 'sine');
+  function knock(freq, dur, when, vol) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime + (when || 0);
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.35), t + dur);
+      g.gain.setValueAtTime(vol || 0.4, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  const sndDice = () => { knock(600, 0.06); knock(850, 0.06, 0.08); knock(700, 0.07, 0.16); };
+  const sndStep = () => knock(820, 0.06, 0, 0.5);
+  const sndLand = () => { knock(430, 0.1, 0, 0.5); knock(215, 0.14, 0.02, 0.3); };
+  const sndSpawn = () => { knock(320, 0.08, 0, 0.45); knock(560, 0.07, 0.1); knock(840, 0.09, 0.2); };
+  const sndMove = () => knock(500, 0.09);
   const sndCapture = () => { beep(320, 0.12, 'sawtooth'); beep(180, 0.2, 'sawtooth', 0.1); };
   const sndGift = () => { beep(660, 0.1, 'sine'); beep(880, 0.14, 'sine', 0.1); };
   const sndWin = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.22, 'sine', i * 0.16));
@@ -145,7 +162,7 @@
             if (cell.start === 0) d.classList.add('start-red');
             if (cell.start === 1) d.classList.add('start-yellow');
             if (cell.safe && cell.start === -1) d.classList.add('safe-mark');
-            if (G.GIFT_SQUARES.indexOf(cell.idx) !== -1) d.classList.add('gift-cell');
+            trackCells[cell.idx] = d;
           } else if (cell.kind === 'home') {
             // خامس خانة (k=5) جزء من مربع الوسط، مش متلونة
             if (cell.k < 5) d.classList.add(cell.player === 0 ? 'home-red' : 'home-yellow');
@@ -175,6 +192,9 @@
   /* ---------- الرسم ---------- */
   function render(justMoved) {
     Object.values(cellEls).forEach(el => el.querySelectorAll('.token').forEach(t => t.remove()));
+    // خانات الهدايا بتتنقل: حدّث أماكنها كل رسمة
+    const gs = state.giftSquares || G.GIFT_SQUARES;
+    Object.keys(trackCells).forEach(idx => trackCells[idx].classList.toggle('gift-cell', gs.indexOf(+idx) !== -1));
     const movable = new Set(canAct() && !animating ? G.legalMoves(state) : []);
 
     state.players.forEach((pl, pi) => {
@@ -207,6 +227,12 @@
     setPips($('mdice1'), lastRolls[1]);
     renderGifts(0);
     renderGifts(1);
+    // رصيد الكوينز
+    if (state.coins) {
+      const c0 = $('pcoins0'), c1 = $('pcoins1');
+      if (c0) c0.textContent = '🪙 ' + state.coins[0];
+      if (c1) c1.textContent = '🪙 ' + state.coins[1];
+    }
 
     // النرد والزرار
     setPips($('dice-pips'), state.dice);
@@ -274,6 +300,76 @@
     showEmote(emoji, names[pi]);
     if (mode !== 'local') Net.send({ type: 'emote', emoji, from: pi });
   }
+
+  /* ---------- هدايا بالكوينز على صورة التاني ---------- */
+  const COIN_GIFTS = [
+    { e: '🌹', ar: 'وردة', c: 50 },
+    { e: '🍫', ar: 'شوكولاتة', c: 75 },
+    { e: '🧸', ar: 'دبدوب', c: 100 },
+    { e: '💐', ar: 'باقة ورد', c: 150 },
+    { e: '🎂', ar: 'تورتة', c: 200 },
+    { e: '💍', ar: 'خاتم', c: 300 }
+  ];
+  let coinTarget = null;
+
+  function onGiftBtn(pi) {
+    // زرار الهدية على كارتي أنا = إيموجي مجاني، على كارت التاني = هدية بالكوينز
+    if (mode === 'local') { openCoinPicker(state.turn === pi ? 1 - pi : pi); return; }
+    if (pi === myIdx) sendEmote(pi);
+    else openCoinPicker(pi);
+  }
+
+  function openCoinPicker(target) {
+    coinTarget = target;
+    const from = (mode === 'local') ? 1 - target : myIdx;
+    $('cp-title').textContent = 'ابعت هدية لـ ' + names[target] + ' 🎁';
+    $('cp-coins').textContent = '🪙 ' + (state.coins ? state.coins[from] : 0);
+    const grid = $('cp-grid');
+    grid.innerHTML = '';
+    COIN_GIFTS.forEach(g => {
+      const b = document.createElement('button');
+      b.className = 'cp-item';
+      b.innerHTML = '<span class="cp-e">' + g.e + '</span><span class="cp-ar">' + g.ar + '</span><span class="cp-c">🪙 ' + g.c + '</span>';
+      b.addEventListener('click', () => sendCoinGift(g));
+      grid.appendChild(b);
+    });
+    $('coin-picker').classList.remove('hidden');
+  }
+
+  function sendCoinGift(g) {
+    $('coin-picker').classList.add('hidden');
+    const from = (mode === 'local') ? 1 - coinTarget : myIdx;
+    const res = G.sendCoinGift(state, from, g.c);
+    if (!res.events.length || res.events[0].type === 'invalid') { toast('مش معاك كوينز كفاية 🪙 — اكسب من الأكل ودخول الوسط', 2400); return; }
+    state = res.state;
+    showCoinGift(g, from, coinTarget);
+    if (mode !== 'local') Net.send({ type: 'coin-gift', e: g.e, ar: g.ar, c: g.c, from, to: coinTarget });
+    broadcast(res.events);
+    render();
+  }
+
+  // الإيموجي بيطير من كارت الباعت لصورة المستقبل على الموبايلين
+  function showCoinGift(g, from, to) {
+    const fromCard = $('pcard' + from), toCard = $('pcard' + to);
+    if (!fromCard || !toCard) return;
+    const a = fromCard.querySelector('.avatar').getBoundingClientRect();
+    const b = toCard.querySelector('.avatar').getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'coin-gift-fly';
+    el.textContent = g.e;
+    el.style.left = (a.left + a.width / 2) + 'px';
+    el.style.top = (a.top + a.height / 2) + 'px';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => {
+      el.style.left = (b.left + b.width / 2) + 'px';
+      el.style.top = (b.top + b.height / 2) + 'px';
+      el.classList.add('go');
+    });
+    sndGift();
+    setTimeout(() => { el.classList.add('burst'); }, 1000);
+    setTimeout(() => el.remove(), 1500);
+    toast(names[from] + ' بعت ' + g.ar + ' ' + g.e + ' لـ ' + names[to] + ' (🪙 ' + g.c + ')', 2600);
+  }
   function showEmote(emoji, fromName) {
     const el = $('emote-fly');
     el.textContent = emoji;
@@ -288,6 +384,22 @@
   /* ---------- أنيميشن حركة القطعة (نطة نطة زي المرجع) ---------- */
   function cellCenter(r, c) {
     return { left: (c + 0.5) * CELL, top: (r + 0.5) * CELL };
+  }
+
+  // كارت كبير يوضح الهدية اللي اتاخدت بالظبط
+  function showGiftReveal(player, gift) {
+    const info = G.GIFT_INFO[gift];
+    document.querySelectorAll('#gift-reveal').forEach(el => el.remove());
+    const el = document.createElement('div');
+    el.id = 'gift-reveal';
+    el.innerHTML = '<div class="gr-card pc' + player + '">' +
+      '<div class="gr-icon">' + info.icon + '</div>' +
+      '<div class="gr-title">🎁 هدية جديدة!</div>' +
+      '<div class="gr-name">' + info.ar + '</div>' +
+      (info.desc ? '<div class="gr-desc">' + info.desc + '</div>' : '') +
+      '<div class="gr-who">' + names[player] + '</div></div>';
+    document.body.appendChild(el);
+    setTimeout(() => { el.classList.add('gr-out'); setTimeout(() => el.remove(), 450); }, 2400);
   }
 
   async function animateMove(oldState, moveEv, events) {
@@ -319,13 +431,17 @@
     // المسار خانة خانة
     const steps = [];
     if (moveEv.from === -1) {
-      fly.style.transform = 'translate(-50%,-50%) scale(0.2)';
-      await sleep(30);
-      fly.style.transition = 'transform .25s ease';
-      fly.style.transform = 'translate(-50%,-50%) scale(1.1)';
-      await sleep(240);
+      // نطة كبيرة من البيت لأول خانة على المسار
+      const [sr, sc] = G.tokenCell(p, ti, 0);
+      const spos = cellCenter(sr, sc);
+      fly.style.transition = 'left .38s ease-in-out, top .38s ease-in-out';
+      fly.classList.add('big-hop');
+      fly.style.left = spos.left + '%';
+      fly.style.top = spos.top + '%';
+      sndSpawn();
+      await sleep(410);
+      fly.classList.remove('big-hop');
       fly.style.transition = '';
-      steps.push(G.tokenCell(p, ti, 0));
     } else {
       for (let rel = moveEv.from + 1; rel <= moveEv.to; rel++) steps.push(G.tokenCell(p, ti, rel));
     }
@@ -373,7 +489,7 @@
       else if (e.type === 'no-move') toast('😕 مفيش حركة ممكنة');
       else if (e.type === 'finish') toast('🎉 قطعة وصلت الآخر!');
       else if (e.type === 'extra') setTimeout(() => toast('🎲 ارمي تاني!'), 900);
-      else if (e.type === 'gift') { toast('🎁 ' + names[e.player] + ' خد هدية: ' + G.GIFT_INFO[e.gift].icon + ' ' + G.GIFT_INFO[e.gift].ar + '!', 2400); sndGift(); }
+      else if (e.type === 'gift') { showGiftReveal(e.player, e.gift); sndGift(); }
       else if (e.type === 'use-gift') toast(names[e.player] + ' استخدم ' + G.GIFT_INFO[e.gift].ar + ' ' + G.GIFT_INFO[e.gift].icon, 2200);
       else if (e.type === 'double') toast('⚡ مسافة مضاعفة: ' + e.value + '!', 2200);
       else if (e.type === 'control') toast('🎯 ' + names[e.player] + ' اختار ' + e.value);
@@ -482,6 +598,8 @@
       }
       render();
       showEvents((msg.events || []).filter(e => e.type !== 'move' && e.type !== 'roll'));
+    } else if (msg.type === 'coin-gift') {
+      showCoinGift({ e: msg.e, ar: msg.ar, c: msg.c }, msg.from, msg.to != null ? msg.to : myIdx);
     } else if (msg.type === 'emote') {
       showEmote(msg.emoji, names[msg.from != null ? msg.from : (1 - myIdx)]);
     } else if (msg.type === 'rematch' && mode === 'host') {
@@ -591,8 +709,9 @@
     $('btn-roll').addEventListener('click', doRoll);
     $('btn-copy').addEventListener('click', copyInvite);
     $('btn-cancel-wait').addEventListener('click', () => { Net.destroy(); location.reload(); });
-    $('gift0').addEventListener('click', () => sendEmote(0));
-    $('gift1').addEventListener('click', () => sendEmote(1));
+    $('gift0').addEventListener('click', () => onGiftBtn(0));
+    $('gift1').addEventListener('click', () => onGiftBtn(1));
+    $('cp-close').addEventListener('click', () => $('coin-picker').classList.add('hidden'));
     document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => rollNow(parseInt(b.dataset.v, 10))));
     $('btn-again').addEventListener('click', () => {
       if (mode === 'local') { resetMatch(); $('overlay-win').classList.add('hidden'); render(); }

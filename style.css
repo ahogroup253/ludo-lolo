@@ -498,3 +498,69 @@ body {
   80% { opacity: 1; }
   100% { opacity: 0; transform: translate(50%, -70px) scale(1.1) rotate(10deg); }
 }
+
+/* نطة الخروج من البيت */
+.token.fly.big-hop { animation: bighop 0.4s ease-in-out; }
+@keyframes bighop {
+  0%   { transform: translate(-50%, -50%) scale(1); }
+  50%  { transform: translate(-50%, -260%) scale(1.14); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* كارت كشف الهدية */
+#gift-reveal {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 12, 40, 0.55);
+  animation: gr-in 0.25s ease;
+  pointer-events: none;
+}
+#gift-reveal.gr-out { opacity: 0; transition: opacity 0.4s ease; }
+.gr-card {
+  background: linear-gradient(160deg, #1d2452, #10142f);
+  border: 3px solid #f5b301; border-radius: 22px;
+  padding: 22px 34px; text-align: center; color: #fff;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.55), 0 0 30px rgba(245,179,1,0.35);
+  animation: gr-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.gr-card.pc0 { border-color: #ff6b6b; box-shadow: 0 12px 40px rgba(0,0,0,0.55), 0 0 30px rgba(224,49,49,0.45); }
+.gr-card.pc1 { border-color: #ffe066; box-shadow: 0 12px 40px rgba(0,0,0,0.55), 0 0 30px rgba(245,179,1,0.45); }
+.gr-icon { font-size: 64px; line-height: 1.1; animation: pulse 0.9s ease infinite; }
+.gr-title { font-size: 15px; color: #ffd76e; margin-top: 4px; }
+.gr-name { font-size: 26px; font-weight: 800; margin-top: 2px; }
+.gr-desc { font-size: 14px; color: #cdd3ff; margin-top: 6px; }
+.gr-who { font-size: 13px; color: #9aa3d8; margin-top: 10px; }
+@keyframes gr-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gr-pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+/* رصيد الكوينز */
+.pcoins { font-size: 13px; color: #ffd76e; font-weight: 700; }
+
+/* منقّي هدايا الكوينز */
+.cp-card {
+  background: linear-gradient(160deg, #1d2452, #10142f);
+  border: 2px solid #f5b301; border-radius: 20px;
+  padding: 18px 20px; width: min(340px, 88vw); text-align: center;
+}
+.cp-title { color: #fff; font-size: 18px; font-weight: 800; margin: 0 0 4px; }
+.cp-balance { color: #ffd76e; font-size: 15px; margin: 0 0 12px; }
+.cp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.cp-item {
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 14px; padding: 10px 4px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.cp-item:active { background: rgba(245,179,1,0.25); }
+.cp-e { font-size: 30px; }
+.cp-ar { font-size: 12px; color: #fff; }
+.cp-c { font-size: 12px; color: #ffd76e; font-weight: 700; }
+
+/* الهدية الطايرة لصورة التاني */
+.coin-gift-fly {
+  position: fixed; z-index: 70; font-size: 42px;
+  transform: translate(-50%, -50%) scale(0.6);
+  transition: left 1s cubic-bezier(0.3, 0.7, 0.4, 1), top 1s cubic-bezier(0.3, 0.7, 0.4, 1), transform 1s ease;
+  pointer-events: none;
+}
+.coin-gift-fly.go { transform: translate(-50%, -50%) scale(1.5); }
+.coin-gift-fly.burst { transform: translate(-50%, -50%) scale(2.4); opacity: 0; transition: transform 0.5s ease, opacity 0.5s ease; }

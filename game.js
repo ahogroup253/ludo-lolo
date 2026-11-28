@@ -40,16 +40,16 @@
 
   // star squares (starts + stars) — no capture here
   const SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
-  const FINISH = 57; // rel 0-50 track, 51-56 home column, 57 done
+  const FINISH = 56; // rel 0-50 track, 51-55 home column (5 خانات), 56 done (الوسط)
 
   // خانات الهدايا: اللي يقف عليها ياخد هدية
   const GIFT_SQUARES = [5, 18, 31, 44];
   const GIFT_TYPES = ['double', 'control', 'shield', 'bonus'];
   const GIFT_INFO = {
-    double: { icon: '⚡', ar: 'مسافة مضاعفة' },
-    control: { icon: '🎯', ar: 'تحكم في النرد' },
-    shield: { icon: '🛡️', ar: 'درع الحماية' },
-    bonus: { icon: '🔁', ar: 'رمية زيادة' }
+    double: { icon: '⚡', ar: 'مسافة مضاعفة', desc: 'الرمية الجاية تمشي ضعف الرقم' },
+    control: { icon: '🎯', ar: 'تحكم في النرد', desc: 'اختار رقم النرد اللي يعجبك' },
+    shield: { icon: '🛡️', ar: 'درع الحماية', desc: 'ممنوع حد ياكلك لحد دورك الجاي' },
+    bonus: { icon: '🔁', ar: 'رمية زيادة', desc: 'ارمي النرد مرة كمان فوراً' }
   };
 
   function clone(s) { return JSON.parse(JSON.stringify(s)); }
@@ -62,7 +62,7 @@
   function tokenCell(playerIdx, tokenIdx, rel) {
     if (rel === -1) return PLAYERS[playerIdx].base[tokenIdx];
     if (rel <= 50) return TRACK[absPos(playerIdx, rel)];
-    if (rel <= 56) return PLAYERS[playerIdx].home[rel - 51];
+    if (rel <= 55) return PLAYERS[playerIdx].home[rel - 51];
     return [7, 7]; // finished -> center
   }
 
@@ -74,6 +74,8 @@
       rolled: false,
       winner: null,
       gifts: [[], []],
+      giftSquares: GIFT_SQUARES.slice(),
+      coins: [500, 500],
       shield: [false, false],
       doubleNext: [false, false],
       controlPending: [false, false],
@@ -181,6 +183,7 @@
           if (r >= 0 && r <= 50 && absPos(opp, r) === abs) {
             s.players[opp].tokens[i] = -1;
             extra = true;
+            s.coins[p] += 25; // كوينز على الأكل
             events.push({ type: 'capture', player: opp, token: i, by: p });
           }
         }
@@ -189,13 +192,20 @@
         if (blocked) events.push({ type: 'shield-block', player: opp, by: p });
       }
       // خانة هدية؟
-      if (GIFT_SQUARES.indexOf(abs) !== -1) {
+      if (s.giftSquares.indexOf(abs) !== -1) {
         const g = GIFT_TYPES[Math.floor(Math.random() * GIFT_TYPES.length)];
         s.gifts[p].push(g);
         events.push({ type: 'gift', player: p, gift: g });
+        // الهدية بتتنقل لمكان تاني على الرقعة بعد ما تتاخد
+        s.giftSquares = s.giftSquares.filter(x => x !== abs);
+        let cand;
+        do { cand = Math.floor(Math.random() * 52); }
+        while (SAFE.indexOf(cand) !== -1 || s.giftSquares.indexOf(cand) !== -1);
+        s.giftSquares.push(cand);
       }
     }
     if (to === FINISH) {
+      s.coins[p] += 50; // كوينز على دخول الوسط
       events.push({ type: 'finish', player: p, token: tokenIdx });
       extra = true;
     }
@@ -240,5 +250,15 @@
     return cells;
   }
 
-  return { TRACK, PLAYERS, SAFE, FINISH, GIFT_SQUARES, GIFT_TYPES, GIFT_INFO, createGame, rollDice, applyMove, useGift, legalMoves, absPos, tokenCell, boardInfo };
+  // هدية بالكوينز للاعب التاني (كوينز افتراضية بس، مش فلوس حقيقية)
+  function sendCoinGift(state, from, cost) {
+    const s = clone(state);
+    if (!s.coins || s.coins[from] < cost) return { state, events: [{ type: 'invalid' }] };
+    s.coins[from] -= cost;
+    const events = [{ type: 'coin-gift', player: from, cost }];
+    s.lastEvent = events[0];
+    return { state: s, events };
+  }
+
+  return { TRACK, PLAYERS, SAFE, FINISH, GIFT_SQUARES, GIFT_TYPES, GIFT_INFO, createGame, rollDice, applyMove, useGift, sendCoinGift, legalMoves, absPos, tokenCell, boardInfo };
 });
