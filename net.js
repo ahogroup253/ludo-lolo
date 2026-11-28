@@ -7,15 +7,18 @@ const Net = (function () {
     return String(Math.floor(1000 + Math.random() * 9000));
   }
 
-  // STUN مجاني (TURN هيتحط هنا لو اتوفر سيرفر مجاني شغال)
+  // STUN + TURN من Metered (حساب مجاني 500MB/شهر)
+  const TURN_USER = '5eb32e6bcf62af37a1dedc9b';
+  const TURN_PASS = 'G8L7Xf+ALT3hDwdi';
   const PEER_CONFIG = {
     config: {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:stun3.l.google.com:19302' },
-        { urls: 'stun:stun4.l.google.com:19302' }
+        { urls: 'stun:stun.relay.metered.ca:80' },
+        { urls: 'turn:global.relay.metered.ca:80', username: TURN_USER, credential: TURN_PASS },
+        { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: TURN_USER, credential: TURN_PASS },
+        { urls: 'turn:global.relay.metered.ca:443', username: TURN_USER, credential: TURN_PASS },
+        { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: TURN_USER, credential: TURN_PASS }
       ]
     }
   };
