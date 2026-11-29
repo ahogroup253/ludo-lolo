@@ -74,12 +74,14 @@
       players: [{ tokens: [-1, -1, -1, -1] }, { tokens: [-1, -1, -1, -1] }],
       turn: 0,
       dice: null,
+      diceRaw: null, // الرمية الطبيعية قبل المضاعفة (الستات والرمية الزيادة بتحسب عليها)
       rolled: false,
       winner: null,
       gifts: [[], []],
       giftSquares: GIFT_SQUARES.slice(),
       coins: [10000, 10000],
       shield: [false, false],
+      sixes: [0, 0], // ستات متتالية في نفس السلسلة
       doubleNext: [false, false],
       controlPending: [false, false],
       extraRoll: [false, false],
@@ -103,15 +105,20 @@
   }
 
   function endTurn(s, events) {
+    const out = s.turn;
     s.turn = 1 - s.turn;
     s.rolled = false;
     s.dice = null;
+    s.diceRaw = null;
+    s.sixes[out] = 0; // سلسلة الستات بتتصفّر مع نهاية الدور
     // لو الخصم عليه هدية "تعطيل" يخسر دوره ويرجع الدور للي لعب
     if (s.skip && s.skip[s.turn]) {
       s.skip[s.turn] = false;
       if (events) events.push({ type: 'skip', player: s.turn });
       s.turn = 1 - s.turn;
     }
+    // درع اللاعب اللي جه دوره بيخلص — الدرع بيحميك طول دور الخصم لحد ما تلعب تاني
+    if (s.turn !== out && s.shield) s.shield[s.turn] = false;
     if (events) events.push({ type: 'turn', player: s.turn });
     return s;
   }
@@ -128,7 +135,6 @@
     if (state.rolled || state.winner != null) return { state, events: [{ type: 'invalid' }] };
     let s = clone(state);
     const p = s.turn;
-    s.shield[p] = false; // الدرع بيحمي لحد ما ييجي دورك التاني
     const events = [];
     let d;
     if (s.controlPending[p]) {
@@ -140,11 +146,22 @@
       d = (forced != null && forced >= 1 && forced <= 6)
         ? forced : rollValue();
     }
-    // ⚡ المسافة المضاعفة: بتتحسب بس لو المضاعفة هتفرق فعلاً في الرمية دي
+    // تلاتة ستات ورا بعض: الرمية التالتة بتموت والدور بيفوت (لازم تكون 6 طبيعية مش مضاعفة)
     const raw = d;
+    s.sixes[p] = raw === 6 ? (s.sixes[p] || 0) + 1 : 0;
+    if (s.sixes[p] >= 3) {
+      s.sixes[p] = 0;
+      events.unshift({ type: 'roll', player: p, value: 6 });
+      events.push({ type: 'three-sixes', player: p });
+      s = endTurn(s, events);
+      s.lastEvent = events[events.length - 1];
+      return { state: s, events };
+    }
+    // ⚡ المسافة المضاعفة: بتتحسب بس لو المضاعفة هتفرق فعلاً في الرمية دي
     const doubled = !!s.doubleNext[p];
     if (doubled) d = raw * 2;
     s.dice = d;
+    s.diceRaw = raw;
     s.rolled = true;
     let moves = legalMoves(s);
     if (doubled && moves.length === 0) {
@@ -163,6 +180,7 @@
         s.extraRoll[s.turn] = false;
         s.rolled = false;
         s.dice = null;
+        s.diceRaw = null;
         events.push({ type: 'extra', player: s.turn });
       } else {
         s = endTurn(s, events);
@@ -207,7 +225,9 @@
     const to = from === -1 ? 0 : from + d;
     s.players[p].tokens[tokenIdx] = to;
     const events = [{ type: 'move', player: p, token: tokenIdx, from, to }];
-    let extra = d === 6;
+    // الرمية الزيادة بتتحسب على الـ6 الطبيعية (المضاعفة لـ6 بتفضل واخدة رمية زيادة، والمضاعفة من 3 لأ)
+    const naturalSix = (s.diceRaw != null ? s.diceRaw : d) === 6;
+    let extra = naturalSix;
 
     if (to <= 50) {
       const abs = absPos(p, to);
@@ -253,6 +273,7 @@
       if (extra) {
         s.rolled = false;
         s.dice = null;
+        s.diceRaw = null;
         events.push({ type: 'extra', player: p });
       } else {
         s = endTurn(s, events);

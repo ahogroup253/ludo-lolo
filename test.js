@@ -227,11 +227,21 @@ ng = G.useGift(s, 'box');
 ok(ng.state.gifts[0].length === 1 && ng.state.gifts[0][0] !== 'box', 'box opens into a real gift: ' + ng.state.gifts[0][0]);
 ok(ng.events.some(e => e.type === 'gift'), 'box emits a gift event for the reveal card');
 
-// shield is still cleared at the start of your own turn, skip does not break it
+// shield survives your own roll and expires only when your next turn starts (via endTurn)
 s = G.createGame();
 s.shield[0] = true;
+s.players[0].tokens = [10, -1, -1, -1];
 r = G.rollDice(s, 6); s = r.state;
-ok(s.shield[0] === false, 'shield clears when my turn starts again');
+ok(s.shield[0] === true, 'shield survives my own roll after it was up');
+m = G.applyMove(s, 0); s = m.state;      // extra roll on 6: still my turn, shield stays
+ok(s.shield[0] === true && s.turn === 0, 'shield stays through extra rolls');
+r = G.rollDice(s, 2); s = r.state;
+m = G.applyMove(s, 0); s = m.state;      // no extra: turn passes, my shield still up during opponent turn
+ok(s.shield[0] === true && s.turn === 1, 'shield still up during opponent turn');
+s.players[1].tokens = [30, -1, -1, -1];
+r = G.rollDice(s, 3); s = r.state;
+m = G.applyMove(s, 0); s = m.state;      // opponent done, my turn starts -> shield expires
+ok(s.shield[0] === false && s.turn === 0, 'shield clears when my turn starts again');
 
 
 // 20. المسافة المضاعفة: تشتغل صح ومتضيعش الدور
@@ -292,6 +302,99 @@ ok(Math.max(...spread) - Math.min(...spread) < 0.01, 'other faces stay even');
 
 // 22. starting coins
 ok(G.createGame().coins[0] === 10000 && G.createGame().coins[1] === 10000, 'both players start with 10000');
+
+// 23. تلاتة ستات ورا بعض: الرمية التالتة بتموت والدور بيفوت
+s = G.createGame();
+s.players[0].tokens = [10, -1, -1, -1];
+r = G.rollDice(s, 6); s = r.state;
+m = G.applyMove(s, 0); s = m.state;      // 10 -> 16, extra
+ok(s.sixes[0] === 1, 'six counter = 1');
+r = G.rollDice(s, 6); s = r.state;
+m = G.applyMove(s, 0); s = m.state;      // 16 -> 22, extra
+ok(s.sixes[0] === 2, 'six counter = 2');
+r = G.rollDice(s, 6); s = r.state;
+ok(r.events.some(e => e.type === 'three-sixes'), 'third consecutive six forfeits');
+ok(r.events.some(e => e.type === 'roll' && e.value === 6), 'the dead 6 still shows as a roll');
+ok(s.turn === 1 && !s.rolled, 'turn passes after third six');
+ok(s.players[0].tokens[0] === 22, 'token did not move on the dead roll');
+ok(s.sixes[0] === 0, 'counter reset after forfeit');
+
+// 24. السلسلة بتتصفّر لو رمية مش 6 جت في النص
+s = G.createGame();
+s.players[0].tokens = [10, -1, -1, -1];
+r = G.rollDice(s, 6); s = r.state; m = G.applyMove(s, 0); s = m.state; // 10->16
+r = G.rollDice(s, 6); s = r.state; m = G.applyMove(s, 0); s = m.state; // 16->22, streak 2
+r = G.rollDice(s, 3); s = r.state; m = G.applyMove(s, 0); s = m.state; // 22->25, streak broken, turn passes
+ok(s.turn === 1, 'turn passed after the 3');
+ok(s.sixes[0] === 0, 'streak reset by non-six');
+s.players[1].tokens = [30, -1, -1, -1];
+r = G.rollDice(s, 4); s = r.state; m = G.applyMove(s, 0); s = m.state; // yellow 30->34, turn back
+ok(s.turn === 0, 'turn back to red');
+r = G.rollDice(s, 6); s = r.state; m = G.applyMove(s, 0); s = m.state; // 25->31
+r = G.rollDice(s, 6); s = r.state;
+ok(!r.events.some(e => e.type === 'three-sixes'), 'no forfeit on the second six of a fresh streak');
+m = G.applyMove(s, 0); s = m.state; // 31->37
+r = G.rollDice(s, 6); s = r.state;
+ok(r.events.some(e => e.type === 'three-sixes'), 'third six of the fresh streak forfeits');
+
+// 25. الستات المضاعفة (هدية ⚡) مبتتحسبش في السلسلة
+s = G.createGame();
+s.players[0].tokens = [10, -1, -1, -1];
+s.gifts[0].push('double');
+let u2 = G.useGift(s, 'double'); s = u2.state;
+r = G.rollDice(s, 6); s = r.state;      // 6 طبيعية -> 12 مضاعفة
+ok(s.dice === 12 && s.sixes[0] === 1, 'doubled natural 6 counts once: dice=' + s.dice);
+m = G.applyMove(s, 0); s = m.state;     // 10 -> 22
+s.gifts[0].push('double');
+u2 = G.useGift(s, 'double'); s = u2.state;
+r = G.rollDice(s, 3); s = r.state;      // 3 -> 6 مضاعفة: مش 6 طبيعية
+ok(s.dice === 6 && s.sixes[0] === 0, 'doubled 3 is not a six in the streak');
+
+// 26. الدرع بيفضل شغال بعد رمية التسليح وبيحمي طول دور الخصم وبيخلص أول ما دورك يجي
+s = G.createGame();
+s.players[1].tokens = [20, -1, -1, -1]; // yellow rel 20 -> abs 46
+s.players[0].tokens = [47, -1, -1, -1]; // red rel 47 -> abs 47
+s.turn = 1;
+s.gifts[1].push('shield');
+u2 = G.useGift(s, 'shield'); s = u2.state;
+r = G.rollDice(s, 3); s = r.state;      // yellow rolls right after arming
+ok(s.shield[1] === true, 'shield survives the arming roll (regression)');
+m = G.applyMove(s, 0); s = m.state;     // yellow 20 -> 23 (abs 49), turn passes to red
+ok(s.turn === 0 && s.shield[1] === true, 'shield stays up for the opponent turn');
+r = G.rollDice(s, 2); s = r.state;      // red 47 -> 49 where yellow sits
+m = G.applyMove(s, 0); s = m.state;
+ok(m.events.some(e => e.type === 'shield-block'), 'shield blocked the capture');
+ok(s.players[1].tokens[0] === 23, 'shielded token survived');
+ok(s.turn === 1 && s.shield[1] === false, 'shield expires when the shielded player\'s turn comes');
+
+// 27. الدرع مبيتشيلش درع اللاعب التاني لما الدور يرجع بالتعطيل (skip bounce)
+s = G.createGame();
+s.players[0].tokens = [10, -1, -1, -1];
+s.players[1].tokens = [30, -1, -1, -1];
+s.gifts[0].push('shield');
+s.gifts[0].push('skip');
+u2 = G.useGift(s, 'shield'); s = u2.state;
+u2 = G.useGift(s, 'skip'); s = u2.state; // skip على الأصفر
+r = G.rollDice(s, 3); s = r.state;
+m = G.applyMove(s, 0); s = m.state;      // turn -> yellow skipped -> back to red
+ok(s.turn === 0, 'skip bounced the turn back');
+ok(s.shield[0] === true, 'shield survives a skipped opponent turn');
+
+// 28. random full game WITH the three-sixes rule still terminates
+s = G.createGame();
+steps = 0;
+while (s.winner == null && steps < 20000) {
+  if (s.gifts[s.turn].length && Math.random() < 0.4 && (!s.rolled || s.gifts[s.turn][0] === 'bonus')) {
+    s = G.useGift(s, s.gifts[s.turn][0]).state;
+  }
+  if (s.controlPending[s.turn]) { r = G.rollDice(s, 1 + Math.floor(Math.random() * 6)); }
+  else { r = G.rollDice(s); }
+  s = r.state;
+  const mv = G.legalMoves(s);
+  if (mv.length) { s = G.applyMove(s, mv[Math.floor(Math.random() * mv.length)]).state; }
+  steps++;
+}
+ok(s.winner != null, 'random game with three-sixes rule terminates (steps=' + steps + ')');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

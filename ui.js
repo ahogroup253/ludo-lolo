@@ -14,6 +14,7 @@
   let cellEls = {};         // "r,c" -> div
   let trackCells = {};      // abs track idx -> div (لخانات الهدايا المتحركة)
   let lastRolls = [null, null];
+  let lastDoubled = [false, false]; // آخر رمية لكل لاعب كانت مضاعفة؟
   let animating = false;
 
   /* ---------- أصوات بسيطة ---------- */
@@ -79,14 +80,16 @@
 
   /* ---------- نرد بالنقاط ---------- */
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  function setPips(container, v) {
+  function setPips(container, v, dbl) {
     if (!container) return;
     let box = container.querySelector('.pips');
-    if (v && v > 6) { // رمية مضاعفة: اعرض الرقم
+    if (v && (v > 6 || dbl)) { // رمية مضاعفة: اعرض الرقم مع ⚡ عشان تبان إنها مضاعفة
       if (box) box.remove();
       let n = container.querySelector('.dice-num');
       if (!n) { n = document.createElement('div'); n.className = 'dice-num'; container.appendChild(n); }
-      n.textContent = v;
+      n.textContent = v + (dbl ? '⚡' : '');
+      n.classList.toggle('dbl', !!dbl);
+      if (container.id === 'dice-pips') syncDiceCube(v, dbl);
       return;
     }
     const dn = container.querySelector('.dice-num');
@@ -107,7 +110,7 @@
     Array.prototype.forEach.call(box.children, (p, i) => {
       p.classList.toggle('on', on.indexOf(i) !== -1);
     });
-    if (container.id === 'dice-pips') syncDiceCube(v);
+    if (container.id === 'dice-pips') syncDiceCube(v, false);
   }
 
   /* ---------- نرد 3D (مكعب) ---------- */
@@ -119,15 +122,15 @@
     5: 'rotateX(-16deg) rotateY(110deg)',
     6: 'rotateX(-16deg) rotateY(200deg)'
   };
-  function syncDiceCube(v) {
+  function syncDiceCube(v, dbl) {
     const dice = $('dice');
     if (!dice) return;
     const cube = dice.querySelector('.cube');
     if (!cube) return;
     const num = dice.querySelector('.cube-num');
-    if (v && v > 6) {
-      cube.style.transform = CUBE_ROT[6];
-      if (num) { num.textContent = v; num.classList.remove('hidden'); }
+    if (v && (v > 6 || dbl)) {
+      cube.style.transform = CUBE_ROT[Math.min(6, v)];
+      if (num) { num.textContent = dbl ? v + '⚡' : v; num.classList.remove('hidden'); }
       return;
     }
     if (num) num.classList.add('hidden');
@@ -303,7 +306,7 @@
     }
 
     // النرد والزرار
-    setPips($('dice-pips'), state.dice);
+    setPips($('dice-pips'), state.dice, state.dice != null && lastDoubled[state.turn]);
     $('btn-roll').disabled = !canAct() || animating || state.rolled || state.winner != null;
 
     // رسالة الدور
@@ -569,22 +572,23 @@
   /* ---------- الأحداث ---------- */
   function showEvents(events) {
     for (const e of events) {
-      if (e.type === 'roll') lastRolls[e.player] = e.value;
+      if (e.type === 'roll') { lastRolls[e.player] = e.value; lastDoubled[e.player] = false; }
       else if (e.type === 'capture') { toast('😈 ' + names[e.by] + ' أخد قطعة!'); }
       else if (e.type === 'no-move') toast('😕 مفيش حركة ممكنة');
       else if (e.type === 'finish') toast('🎉 قطعة وصلت الآخر!');
       else if (e.type === 'extra') setTimeout(() => toast('🎲 ارمي تاني!'), 900);
       else if (e.type === 'gift') { showGiftReveal(e.player, e.gift); sndGift(); }
       else if (e.type === 'use-gift') toast(names[e.player] + ' استخدم ' + G.GIFT_INFO[e.gift].ar + ' ' + G.GIFT_INFO[e.gift].icon, 2200);
-      else if (e.type === 'double') toast('⚡ مسافة مضاعفة: ' + e.value + '!', 2200);
-      else if (e.type === 'double-hold') toast('⚡ المسافة المضاعفة لسه معاك — الرمية دي اتحسبت عادية', 2600);
+      else if (e.type === 'double') { lastDoubled[e.player] = true; toast('⚡ مسافة مضاعفة: ' + (e.value / 2) + ' × 2 = ' + e.value + '!', 3000); }
+      else if (e.type === 'double-hold') toast('⚡ الضعف مش نافع في الرمية دي — اتحسبت عادية والهدية لسه معاك', 3200);
+      else if (e.type === 'three-sixes') { toast('😬 تالت 6 ورا بعض — الرمية ماتت والدور فات!', 2800); beep(220, 0.3, 'sawtooth'); }
       else if (e.type === 'control') toast('🎯 ' + names[e.player] + ' اختار ' + e.value);
       else if (e.type === 'shield-block') { toast('🛡️ الدرع حماى القطعة!'); sndCapture(); }
       else if (e.type === 'skip') toast('⏭️ ' + names[e.player] + ' خسر دوره!', 2400);
       else if (e.type === 'win') showWin(e.player);
     }
-    setPips($('mdice0'), lastRolls[0]);
-    setPips($('mdice1'), lastRolls[1]);
+    setPips($('mdice0'), lastRolls[0], lastDoubled[0]);
+    setPips($('mdice1'), lastRolls[1], lastDoubled[1]);
   }
 
   function showWin(p) {
@@ -624,12 +628,17 @@
       showEvents(res.events.filter(e => e.type !== 'move'));
       render();
       const rollEv = res.events.find(e => e.type === 'roll');
-      if (rollEv) {
-        const isDouble = res.events.some(e => e.type === 'double');
-        if (isDouble) setTimeout(() => toast('🎲 ' + rollEv.value + ' — مسافة مضاعفة ⚡', 2400), 1500);
-        else toast('🎲 ' + rollEv.value);
-      }
+      if (rollEv && !res.events.some(e => e.type === 'double' || e.type === 'three-sixes')) toast('🎲 ' + rollEv.value);
       broadcast(res.events);
+      // لو فيه حركة واحدة بس ممكنة، القطعة بتتحرك لوحدها بعد لحظة
+      if (state.winner == null && G.legalMoves(state).length === 1) {
+        setTimeout(() => {
+          if (!animating && canAct() && state.rolled && state.winner == null) {
+            const mv = G.legalMoves(state);
+            if (mv.length === 1) doMove(mv[0]);
+          }
+        }, 850);
+      }
     }, 450);
   }
 
@@ -663,6 +672,7 @@
   function resetMatch() {
     state = G.createGame();
     lastRolls = [null, null];
+    lastDoubled = [false, false];
   }
 
   async function onNetData(msg) {
@@ -677,6 +687,7 @@
       state = msg.state;
       names = msg.names;
       lastRolls = [null, null];
+      lastDoubled = [false, false];
       startGameScreen();
     } else if (msg.type === 'sync') {
       const oldState = state;
