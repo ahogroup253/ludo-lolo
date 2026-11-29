@@ -294,8 +294,8 @@
     const q0 = $('qname0'), q1 = $('qname1');
     if (q0) q0.textContent = names[0];
     if (q1) q1.textContent = names[1];
-    setPips($('mdice0'), lastRolls[0]);
-    setPips($('mdice1'), lastRolls[1]);
+    setPips($('mdice0'), lastRolls[0], lastDoubled[0]);
+    setPips($('mdice1'), lastRolls[1], lastDoubled[1]);
     renderGifts(0);
     renderGifts(1);
     // رصيد الكوينز
