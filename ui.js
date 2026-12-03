@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const CELL = 100 / 15;
-  const BUILD_VERSION = '10.10';
+  const BUILD_VERSION = '10.11';
 
   /* ---------- فحص التحديثات (GitHub Pages بيعمل كاش 10 دقائق) ---------- */
   function showUpdateBar() {
@@ -449,6 +449,55 @@
     setTimeout(() => document.addEventListener('click', emotePopAway), 0);
   }
 
+  /* ---------- تأثير الإيموجي على صورة التاني ---------- */
+  const EMOTE_FX = {
+    '💣': ['💥', 'avfx-bomb', 'fx-quake'],
+    '🍅': ['🍅', 'avfx-splat', 'fx-wobble'],
+    '🥚': ['🍳', 'avfx-drip', 'fx-wobble'],
+    '🍌': ['🍌', 'avfx-slide', 'fx-slip'],
+    '🧨': ['✨', 'avfx-spark', 'fx-quake'],
+    '🐸': ['🐸', 'avfx-hop', 'fx-bounce-av'],
+    '🐍': ['🐍', 'avfx-sway', 'fx-shiver'],
+    '🤡': ['🤡', 'avfx-pop', 'fx-spin'],
+    '👻': ['👻', 'avfx-boo', 'fx-shiver'],
+    '🐷': ['🐷', 'avfx-pop', 'fx-bounce-av'],
+    '🙈': ['🙈', 'avfx-pop', 'fx-shiver'],
+    '😝': ['😝', 'avfx-pop', 'fx-wobble'],
+    '🥴': ['🥴', 'avfx-pop', 'fx-spin'],
+    '🐭': ['🐭', 'avfx-hop', 'fx-shiver']
+  };
+  const AVFX_LOVE = ['❤️', 'avfx-love', 'fx-glow'];
+  const AVFX_CLASSES = ['fx-quake', 'fx-wobble', 'fx-slip', 'fx-spin', 'fx-shiver', 'fx-bounce-av', 'fx-glow'];
+
+  function avatarFx(emoji, toPi) {
+    const card = $('pcard' + toPi);
+    const av = card && card.querySelector('.avatar');
+    if (!av) return;
+    const fx = EMOTE_FX[emoji] || AVFX_LOVE;
+    const r = av.getBoundingClientRect();
+    const o = document.createElement('div');
+    o.className = 'av-fx ' + fx[1];
+    o.textContent = fx[0];
+    o.style.left = (r.left + r.width / 2) + 'px';
+    o.style.top = (r.top + r.height / 2) + 'px';
+    document.body.appendChild(o);
+    av.classList.remove.apply(av.classList, AVFX_CLASSES);
+    void av.offsetWidth;
+    av.classList.add(fx[2]);
+    sndGift();
+    if (fx[1] === 'avfx-bomb') {
+      // فلاش قوي لحظة الانفجار + دخان بعده
+      const flash = document.createElement('div');
+      flash.className = 'av-fx avfx-flash';
+      flash.style.left = o.style.left;
+      flash.style.top = o.style.top;
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 500);
+      setTimeout(() => { o.textContent = '💨'; o.classList.add('avfx-smoke'); }, 800);
+    }
+    setTimeout(() => { o.remove(); av.classList.remove(fx[2]); }, 1700);
+  }
+
   function sendEmote(pi, emoji) {
     if (mode !== 'local' && pi !== myIdx) { toast('ده زرار التاني 🙂'); return; }
     showEmote(emoji, pi);
@@ -557,6 +606,7 @@
     });
     sndGift();
     setTimeout(() => el.classList.add('burst'), 900);
+    setTimeout(() => avatarFx(emoji, 1 - fromPi), 950);
     setTimeout(() => el.remove(), 1400);
     toast((PRANK_EMOTES.indexOf(emoji) !== -1 ? '😜 ' : '💌 ') + names[fromPi] + ' بعت ' + emoji, 1800);
   }
