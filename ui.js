@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const CELL = 100 / 15;
-  const BUILD_VERSION = '10.6';
+  const BUILD_VERSION = '10.7';
 
   /* ---------- فحص التحديثات (GitHub Pages بيعمل كاش 10 دقائق) ---------- */
   function showUpdateBar() {
@@ -415,10 +415,10 @@
     if (e.target.closest && e.target.closest('.pgift')) return; // زرار الهدية نفسه بيتعامل معاها
     closeEmotePicker();
   }
-  function openEmotePicker(pi) {
+  function openEmotePicker(pi, anchor) {
     if (mode !== 'local' && pi !== myIdx) { toast('ده زرار التاني 🙂'); return; }
     if (document.querySelector('.emote-pop')) { closeEmotePicker(); return; } // ضغطة تانية تقفله
-    const btn = $('gift' + pi);
+    const btn = anchor || $('gift' + pi);
     if (!btn) return;
     const pop = document.createElement('div');
     pop.className = 'emote-pop';
@@ -990,6 +990,11 @@
     $('btn-cancel-wait').addEventListener('click', () => { Net.destroy(); location.reload(); });
     $('gift0').addEventListener('click', () => onGiftBtn(0));
     $('gift1').addEventListener('click', () => onGiftBtn(1));
+    // زرار الإيموجي المخصص جنب زرار النرد: يفتح منقّي الحب + الرخم من جهازك إنت
+    $('btn-emote').addEventListener('click', () => {
+      const pi = (mode === 'local') ? state.turn : myIdx;
+      openEmotePicker(pi, $('btn-emote'));
+    });
     $('cp-close').addEventListener('click', () => $('coin-picker').classList.add('hidden'));
     document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => rollNow(parseInt(b.dataset.v, 10))));
     $('btn-again').addEventListener('click', () => {

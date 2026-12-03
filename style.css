@@ -732,3 +732,6 @@ body.mode-3d .cube { display: block; }
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); cursor: pointer; white-space: nowrap;
   animation: gr-pop 0.3s ease;
 }
+
+/* زرار الإيموجي المخصص جنب النرد */
+.btn-emote { width: auto; padding: 10px 14px; font-size: 20px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
