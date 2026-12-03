@@ -5,6 +5,33 @@
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const CELL = 100 / 15;
+  const BUILD_VERSION = '10.5';
+
+  /* ---------- فحص التحديثات (GitHub Pages بيعمل كاش 10 دقائق) ---------- */
+  function showUpdateBar() {
+    if ($('update-bar')) return;
+    const d = document.createElement('div');
+    d.id = 'update-bar';
+    d.textContent = '🎉 في تحديث جديد — دوس هنا بعد ما تخلص الجيم';
+    d.addEventListener('click', () => { location.href = location.pathname + '?r=' + Date.now(); });
+    document.body.appendChild(d);
+  }
+  async function checkUpdate() {
+    try {
+      const r = await fetch('version.txt', { cache: 'no-store' });
+      const v = (await r.text()).trim();
+      if (v && v !== BUILD_VERSION) showUpdateBar();
+    } catch (e) {}
+  }
+  function initVersioning() {
+    const v = document.createElement('div');
+    v.className = 'ver';
+    v.textContent = 'v' + BUILD_VERSION;
+    document.body.appendChild(v);
+    checkUpdate();
+    setInterval(checkUpdate, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+  }
 
   let mode = null;          // 'host' | 'guest' | 'local'
   let myIdx = 0;
@@ -937,6 +964,7 @@
   /* ---------- ربط الأزرار ---------- */
   window.addEventListener('DOMContentLoaded', () => {
     buildBoard();
+    initVersioning();
     buildCube();
     setPips($('dice-pips'), null);
     let on3d = true;

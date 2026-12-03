@@ -717,3 +717,16 @@ body.mode-3d .cube { display: block; }
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
   pointer-events: none;
 }
+
+/* رقم النسخة + شريط التحديث */
+.ver {
+  position: fixed; bottom: 4px; left: 6px; z-index: 40;
+  font-size: 10px; color: rgba(255, 255, 255, 0.45); pointer-events: none;
+}
+#update-bar {
+  position: fixed; bottom: 84px; right: 50%; transform: translateX(50%);
+  z-index: 100; background: #f5b301; color: #10142f;
+  font-size: 14px; font-weight: 800; padding: 9px 18px; border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); cursor: pointer; white-space: nowrap;
+  animation: gr-pop 0.3s ease;
+}
