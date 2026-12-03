@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const CELL = 100 / 15;
-  const BUILD_VERSION = '10.7';
+  const BUILD_VERSION = '10.8';
 
   /* ---------- فحص التحديثات (GitHub Pages بيعمل كاش 10 دقائق) ---------- */
   function showUpdateBar() {

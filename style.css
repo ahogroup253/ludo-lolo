@@ -735,3 +735,21 @@ body.mode-3d .cube { display: block; }
 
 /* زرار الإيموجي المخصص جنب النرد */
 .btn-emote { width: auto; padding: 10px 14px; font-size: 20px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* موبايل: النرد ومنطقة الزرار أصغر شوية */
+@media (max-width: 480px) {
+  .dice { width: 48px; height: 48px; border-radius: 11px; }
+  .face { border-radius: 9px; }
+  .f1 { transform: translateZ(24px); }
+  .f2 { transform: rotateY(90deg) translateZ(24px); }
+  .f5 { transform: rotateY(-90deg) translateZ(24px); }
+  .f3 { transform: rotateX(90deg) translateZ(24px); }
+  .f4 { transform: rotateX(-90deg) translateZ(24px); }
+  .f6 { transform: rotateY(180deg) translateZ(24px); }
+  .cube-num { font-size: 19px; }
+  .dice-num { font-size: 22px; }
+  .btn-roll { padding: 10px 22px; font-size: 17px; }
+  .btn-3d { padding: 6px 10px; font-size: 12px; }
+  .btn-emote { padding: 8px 11px; font-size: 17px; }
+  .controls { gap: 10px; }
+}
