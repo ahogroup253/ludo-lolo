@@ -557,29 +557,29 @@ body {
   100% { transform: translate(-50%, -50%) scale(1); }
 }
 
-/* كارت كشف الهدية */
+/* كارت كشف الهدية: شريط صغير فوق، مش في نص الشاشة */
 #gift-reveal {
-  position: fixed; inset: 0; z-index: 60;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(10, 12, 40, 0.55);
+  position: fixed; top: 60px; right: 50%; transform: translateX(50%);
+  z-index: 60; pointer-events: none;
   animation: gr-in 0.25s ease;
-  pointer-events: none;
 }
 #gift-reveal.gr-out { opacity: 0; transition: opacity 0.4s ease; }
 .gr-card {
+  display: flex; align-items: center; gap: 10px;
   background: linear-gradient(160deg, #1d2452, #10142f);
-  border: 3px solid #f5b301; border-radius: 22px;
-  padding: 22px 34px; text-align: center; color: #fff;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.55), 0 0 30px rgba(245,179,1,0.35);
+  border: 2px solid #f5b301; border-radius: 999px;
+  padding: 7px 16px; color: #fff; max-width: 92vw;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
   animation: gr-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-.gr-card.pc0 { border-color: #ff6b6b; box-shadow: 0 12px 40px rgba(0,0,0,0.55), 0 0 30px rgba(224,49,49,0.45); }
-.gr-card.pc1 { border-color: #ffe066; box-shadow: 0 12px 40px rgba(0,0,0,0.55), 0 0 30px rgba(245,179,1,0.45); }
-.gr-icon { font-size: 64px; line-height: 1.1; animation: pulse 0.9s ease infinite; }
-.gr-title { font-size: 15px; color: #ffd76e; margin-top: 4px; }
-.gr-name { font-size: 26px; font-weight: 800; margin-top: 2px; }
-.gr-desc { font-size: 14px; color: #cdd3ff; margin-top: 6px; }
-.gr-who { font-size: 13px; color: #9aa3d8; margin-top: 10px; }
+.gr-card.pc0 { border-color: #ff6b6b; }
+.gr-card.pc1 { border-color: #ffe066; }
+.gr-icon { font-size: 26px; line-height: 1; animation: pulse 0.9s ease infinite; }
+.gr-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; }
+.gr-title { font-size: 10px; color: #ffd76e; }
+.gr-name { font-size: 15px; font-weight: 800; }
+.gr-desc { font-size: 11px; color: #cdd3ff; }
+.gr-who { font-size: 11px; color: #9aa3d8; }
 @keyframes gr-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes gr-pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 

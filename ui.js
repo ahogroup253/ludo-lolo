@@ -482,10 +482,11 @@
     el.id = 'gift-reveal';
     el.innerHTML = '<div class="gr-card pc' + player + '">' +
       '<div class="gr-icon">' + info.icon + '</div>' +
+      '<div class="gr-text">' +
       '<div class="gr-title">🎁 هدية جديدة!</div>' +
       '<div class="gr-name">' + info.ar + '</div>' +
       (info.desc ? '<div class="gr-desc">' + info.desc + '</div>' : '') +
-      '<div class="gr-who">' + names[player] + '</div></div>';
+      '<div class="gr-who">' + names[player] + '</div></div></div>';
     document.body.appendChild(el);
     setTimeout(() => { el.classList.add('gr-out'); setTimeout(() => el.remove(), 450); }, 2400);
   }
