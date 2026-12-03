@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const CELL = 100 / 15;
-  const BUILD_VERSION = '10.8';
+  const BUILD_VERSION = '10.9';
 
   /* ---------- فحص التحديثات (GitHub Pages بيعمل كاش 10 دقائق) ---------- */
   function showUpdateBar() {
@@ -398,8 +398,8 @@
 
   /* ---------- إيموجي طاير: حب + رخم ---------- */
   const EMOTE_GROUPS = [
-    { label: 'حب 💕', items: ['❤️', '🌹', '😘', '🥰', '💖', '🍫', '🎉', '🌟'] },
-    { label: 'رخم 😜', items: ['💣', '🍌', '💩', '🍅', '🥚', '🧨', '🐸', '🪳'] }
+    { label: 'حب 💕', items: ['❤️', '🌹', '😘', '🥰', '💖', '🍫', '🎉', '🌟', '💋', '💞', '😍', '🤗', '🥹', '🫶'] },
+    { label: 'رخم 😜', items: ['💣', '🍌', '💩', '🍅', '🥚', '🧨', '🐸', '🪳', '🤡', '👻', '🐍', '🕷️', '💨', '🐷'] }
   ];
   const PRANK_EMOTES = EMOTE_GROUPS[1].items;
 
