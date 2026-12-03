@@ -369,13 +369,57 @@
     render();
   }
 
-  /* ---------- هدايا الحب (إيموجي طاير) ---------- */
-  const EMOTES = ['❤️', '🌹', '😘', '😂', '🍫', '🍅', '🥰', '💖', '🎉', '🌟'];
-  let emoteIdx = 0;
-  function sendEmote(pi) {
+  /* ---------- إيموجي طاير: حب + رخم ---------- */
+  const EMOTE_GROUPS = [
+    { label: 'حب 💕', items: ['❤️', '🌹', '😘', '🥰', '💖', '🍫', '🎉', '🌟'] },
+    { label: 'رخم 😜', items: ['💣', '🍌', '💩', '🍅', '🥚', '🧨', '🐸', '🪳'] }
+  ];
+  const PRANK_EMOTES = EMOTE_GROUPS[1].items;
+
+  function closeEmotePicker() {
+    document.querySelectorAll('.emote-pop').forEach(el => el.remove());
+    document.removeEventListener('click', emotePopAway);
+  }
+  function emotePopAway(e) {
+    const pop = document.querySelector('.emote-pop');
+    if (pop && !pop.contains(e.target)) closeEmotePicker();
+  }
+  function openEmotePicker(pi) {
     if (mode !== 'local' && pi !== myIdx) { toast('ده زرار التاني 🙂'); return; }
-    const emoji = EMOTES[emoteIdx++ % EMOTES.length];
-    showEmote(emoji, names[pi]);
+    closeEmotePicker();
+    const btn = $('gift' + pi);
+    if (!btn) return;
+    const pop = document.createElement('div');
+    pop.className = 'emote-pop';
+    EMOTE_GROUPS.forEach(g => {
+      const lab = document.createElement('div');
+      lab.className = 'ep-label';
+      lab.textContent = g.label;
+      pop.appendChild(lab);
+      const row = document.createElement('div');
+      row.className = 'ep-row';
+      g.items.forEach(e => {
+        const b = document.createElement('button');
+        b.className = 'ep-item';
+        b.textContent = e;
+        b.addEventListener('click', () => { closeEmotePicker(); sendEmote(pi, e); });
+        row.appendChild(b);
+      });
+      pop.appendChild(row);
+    });
+    document.body.appendChild(pop);
+    const r = btn.getBoundingClientRect();
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    pop.style.left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), innerWidth - pw - 8) + 'px';
+    let top = r.top - ph - 8;
+    if (top < 8) top = r.bottom + 8;
+    pop.style.top = top + 'px';
+    setTimeout(() => document.addEventListener('click', emotePopAway), 0);
+  }
+
+  function sendEmote(pi, emoji) {
+    if (mode !== 'local' && pi !== myIdx) { toast('ده زرار التاني 🙂'); return; }
+    showEmote(emoji, pi);
     if (mode !== 'local') Net.send({ type: 'emote', emoji, from: pi });
   }
 
@@ -403,7 +447,7 @@
   function onGiftBtn(pi) {
     // زرار الهدية على كارتي أنا = إيموجي مجاني، على كارت التاني = هدية بالكوينز
     if (mode === 'local') { openCoinPicker(state.turn === pi ? 1 - pi : pi); return; }
-    if (pi === myIdx) sendEmote(pi);
+    if (pi === myIdx) openEmotePicker(pi);
     else openCoinPicker(pi);
   }
 
@@ -458,15 +502,31 @@
     setTimeout(() => el.remove(), 1500);
     toast(names[from] + ' بعت ' + g.ar + ' ' + g.e + ' لـ ' + names[to] + ' (🪙 ' + g.c + ')', 2600);
   }
-  function showEmote(emoji, fromName) {
-    const el = $('emote-fly');
+  // الإيموجي بيطير من كارت الباعت لصورة المستقبل: صغير ومش واقف في نص الشاشة
+  function showEmote(emoji, fromPi) {
+    const fromCard = $('pcard' + fromPi), toCard = $('pcard' + (1 - fromPi));
+    let x = innerWidth / 2, y = innerHeight - 120, x2 = innerWidth / 2, y2 = 120;
+    if (fromCard && toCard) {
+      const a = fromCard.querySelector('.avatar').getBoundingClientRect();
+      const b = toCard.querySelector('.avatar').getBoundingClientRect();
+      x = a.left + a.width / 2; y = a.top + a.height / 2;
+      x2 = b.left + b.width / 2; y2 = b.top + b.height / 2;
+    }
+    const el = document.createElement('div');
+    el.className = 'coin-gift-fly';
     el.textContent = emoji;
-    el.classList.remove('hidden', 'go');
-    void el.offsetWidth;
-    el.classList.add('go');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => {
+      el.style.left = x2 + 'px';
+      el.style.top = y2 + 'px';
+      el.classList.add('go');
+    });
     sndGift();
-    toast('💌 ' + fromName + ' بعت هدية');
-    setTimeout(() => el.classList.add('hidden'), 1700);
+    setTimeout(() => el.classList.add('burst'), 900);
+    setTimeout(() => el.remove(), 1400);
+    toast((PRANK_EMOTES.indexOf(emoji) !== -1 ? '😜 ' : '💌 ') + names[fromPi] + ' بعت ' + emoji, 1800);
   }
 
   /* ---------- أنيميشن حركة القطعة (نطة نطة زي المرجع) ---------- */
@@ -707,7 +767,7 @@
     } else if (msg.type === 'coin-gift') {
       showCoinGift({ e: msg.e, ar: msg.ar, c: msg.c }, msg.from, msg.to != null ? msg.to : myIdx);
     } else if (msg.type === 'emote') {
-      showEmote(msg.emoji, names[msg.from != null ? msg.from : (1 - myIdx)]);
+      showEmote(msg.emoji, msg.from != null ? msg.from : (1 - myIdx));
     } else if (msg.type === 'rematch' && mode === 'host') {
       resetMatch();
       Net.send({ type: 'start', state, names });
@@ -918,6 +978,7 @@
     rollNow: rollNow,
     move: doMove,
     useGift: doUseGift,
+    emotePicker: openEmotePicker,
     autoPlay: autoPlay,
     mode: () => mode
   };

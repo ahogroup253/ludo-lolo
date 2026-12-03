@@ -531,24 +531,6 @@ body {
 .pick:active { transform: scale(0.92); }
 
 /* الهدية الطايرة */
-.emote-fly {
-  position: fixed;
-  top: 38%;
-  right: 50%;
-  transform: translateX(50%);
-  font-size: 90px;
-  z-index: 90;
-  pointer-events: none;
-}
-.emote-fly.go { animation: emote-fly 1.6s ease forwards; }
-@keyframes emote-fly {
-  0% { opacity: 0; transform: translate(50%, 60px) scale(0.3) rotate(-15deg); }
-  25% { opacity: 1; transform: translate(50%, 0) scale(1.25) rotate(8deg); }
-  55% { transform: translate(50%, -14px) scale(1) rotate(-6deg); }
-  80% { opacity: 1; }
-  100% { opacity: 0; transform: translate(50%, -70px) scale(1.1) rotate(10deg); }
-}
-
 /* نطة الخروج من البيت */
 .token.fly.big-hop { animation: bighop 0.4s ease-in-out; }
 @keyframes bighop {
@@ -614,6 +596,22 @@ body {
 }
 .coin-gift-fly.go { transform: translate(-50%, -50%) scale(1.5); }
 .coin-gift-fly.burst { transform: translate(-50%, -50%) scale(2.4); opacity: 0; transition: transform 0.5s ease, opacity 0.5s ease; }
+
+/* منقّي الإيموجي: حب + رخم */
+.emote-pop {
+  position: fixed; z-index: 80;
+  background: linear-gradient(160deg, #1d2452, #10142f);
+  border: 2px solid #f5b301; border-radius: 16px;
+  padding: 8px 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  animation: gr-pop 0.2s ease;
+}
+.ep-label { font-size: 11px; color: #ffd76e; font-weight: 700; margin: 2px 0 4px; }
+.ep-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 6px; }
+.ep-item {
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px; font-size: 21px; padding: 4px 5px; cursor: pointer; line-height: 1.2;
+}
+.ep-item:active { background: rgba(245,179,1,0.3); }
 
 /* ===== وضع 3D ===== */
 .btn-3d { width: auto; padding: 8px 12px; font-size: 14px; }
