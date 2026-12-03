@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const CELL = 100 / 15;
-  const BUILD_VERSION = '10.5';
+  const BUILD_VERSION = '10.6';
 
   /* ---------- فحص التحديثات (GitHub Pages بيعمل كاش 10 دقائق) ---------- */
   function showUpdateBar() {
@@ -409,15 +409,20 @@
   }
   function emotePopAway(e) {
     const pop = document.querySelector('.emote-pop');
-    if (pop && !pop.contains(e.target)) closeEmotePicker();
+    if (!pop) return;
+    if (Date.now() - (pop._openedAt || 0) < 400) return; // تجاهل صدى أول ضغطة على الموبايل
+    if (pop.contains(e.target)) return;
+    if (e.target.closest && e.target.closest('.pgift')) return; // زرار الهدية نفسه بيتعامل معاها
+    closeEmotePicker();
   }
   function openEmotePicker(pi) {
     if (mode !== 'local' && pi !== myIdx) { toast('ده زرار التاني 🙂'); return; }
-    closeEmotePicker();
+    if (document.querySelector('.emote-pop')) { closeEmotePicker(); return; } // ضغطة تانية تقفله
     const btn = $('gift' + pi);
     if (!btn) return;
     const pop = document.createElement('div');
     pop.className = 'emote-pop';
+    pop._openedAt = Date.now();
     EMOTE_GROUPS.forEach(g => {
       const lab = document.createElement('div');
       lab.className = 'ep-label';

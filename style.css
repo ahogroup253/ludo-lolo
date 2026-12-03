@@ -220,8 +220,10 @@ body {
   cursor: pointer;
   background: rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  padding: 4px 7px;
+  padding: 7px 10px;
   border: 1px solid rgba(255, 255, 255, 0.18);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .pgift:active { transform: scale(0.9); }
 
