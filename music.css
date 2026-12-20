@@ -1,0 +1,178 @@
+/* music.css — لوحة الأغاني جوه لودو لولو */
+
+#btn-music {
+  width: auto; padding: 8px 12px; font-size: 17px; line-height: 1;
+}
+#btn-music.on {
+  box-shadow: 0 0 0 2px var(--gold2), 0 0 16px rgba(240, 208, 96, 0.55);
+}
+
+/* الخلفية */
+.ms-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(6, 14, 36, 0.55);
+  z-index: 120;
+}
+
+/* اللوحة */
+.msheet {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  z-index: 130;
+  background: rgba(10, 20, 48, 0.985);
+  border-top: 1px solid rgba(212, 175, 55, 0.5);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.6);
+  max-height: 78vh;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+  animation: ms-up 0.18s ease-out;
+}
+@keyframes ms-up {
+  from { transform: translateY(18px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.msheet-head { display: flex; align-items: center; justify-content: space-between; }
+.msheet-title { font-weight: 900; font-size: 16px; color: var(--gold2); }
+.msheet-x {
+  background: transparent; border: 0; color: var(--cream);
+  font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 10px;
+}
+
+.msheet-search { display: flex; align-items: center; gap: 8px; }
+.msheet-input {
+  flex: 1; min-width: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 14px;
+  color: var(--cream);
+  font-family: inherit; font-size: 15px;
+  padding: 11px 14px;
+  user-select: text; -webkit-user-select: text;
+  outline: none;
+}
+.msheet-input::placeholder { color: rgba(255, 253, 244, 0.45); }
+.msheet-input:focus { border-color: var(--gold2); }
+.msheet-go {
+  width: 46px; height: 44px; flex: none;
+  border-radius: 14px; border: 1px solid rgba(212, 175, 55, 0.5);
+  background: linear-gradient(180deg, var(--gold2), var(--gold));
+  color: var(--navy); font-size: 18px;
+}
+
+.msheet-status {
+  font-size: 13px; color: #ffe9a8; text-align: center;
+  padding: 2px 6px; line-height: 1.5;
+}
+
+.msheet-list {
+  min-height: 0;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 6px;
+  padding-bottom: 96px;
+}
+
+.ms-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; text-align: right;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px; padding: 7px;
+  color: var(--cream); font-family: inherit;
+}
+.ms-item.on {
+  border-color: var(--gold2);
+  background: rgba(212, 175, 55, 0.16);
+}
+.ms-thumb {
+  width: 72px; height: 41px; flex: none;
+  border-radius: 8px; object-fit: cover;
+  background: rgba(255, 255, 255, 0.08);
+}
+.ms-item-txt { flex: 1; min-width: 0; }
+.ms-item-title {
+  font-size: 13px; font-weight: 700; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ms-item-sub {
+  font-size: 11px; color: rgba(255, 253, 244, 0.6); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* المشغّل */
+.ms-player {
+  position: fixed;
+  z-index: 140;
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(8, 16, 40, 0.96);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.ms-player.mini {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px;
+  width: 112px; height: 63px;
+  padding: 0;
+}
+.ms-player.open {
+  left: 8px; right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  height: 62px; padding: 4px;
+}
+.ms-player-frame { flex: none; }
+.ms-player.mini .ms-player-frame { width: 112px; height: 63px; pointer-events: none; }
+.ms-player.open .ms-player-frame { width: 96px; height: 54px; border-radius: 10px; overflow: hidden; }
+.ms-player-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.ms-player.mini .ms-player-bar { display: none; }
+.ms-player-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.ms-player-info { flex: 1; min-width: 0; }
+.ms-now-title {
+  font-size: 12px; font-weight: 700; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ms-now-sub {
+  font-size: 10px; color: rgba(255, 253, 244, 0.6);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ms-player-ctl { display: flex; align-items: center; gap: 2px; flex: none; }
+.ms-mini-btn {
+  background: transparent; border: 0; color: var(--cream);
+  font-size: 14px; line-height: 1; padding: 6px; border-radius: 8px;
+}
+.ms-mini-play { font-size: 16px; }
+
+/* زرار كتم صوت اللعبة فوق */
+.ms-game-mute {
+  position: fixed; top: 8px; left: 8px;
+  z-index: 135;
+  display: none;
+  align-items: center; justify-content: center;
+  min-width: 44px; height: 32px; padding: 0 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  background: rgba(8, 16, 40, 0.82);
+  color: var(--cream);
+  font-size: 13px; line-height: 1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+#screen-game:not(.hidden) ~ .ms-game-mute { display: flex; }
+
+/* صف الصوت جوه اللوحة */
+.msheet-vol {
+  background: transparent; border: 0; color: var(--cream);
+  font-size: 16px; line-height: 1; padding: 4px 8px; border-radius: 10px;
+}
+.ms-vols { display: flex; align-items: center; gap: 8px; padding: 2px; }
+.ms-vol-lab { font-size: 11px; color: #ffe9a8; white-space: nowrap; }
+.ms-range {
+  flex: 1; min-width: 0; height: 20px;
+  accent-color: #d4af37; background: transparent;
+}
+
+
+/* 21 ديسمبر: هادي طلب شيل أيقونة الأغاني من اللعبة. بنخفيها بس —
+   الكود لسه موجود عشان زرار صوت اللعبة 🎮🔊 يفضل شغال. */
+#btn-music { display: none !important; }
